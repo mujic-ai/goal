@@ -3,6 +3,16 @@ import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 const root = process.cwd()
+const screenStyles = [
+  'overview',
+  'frame',
+  'brainstorm',
+  'requirement-detail',
+  'decide',
+  'architect',
+  'storyboard',
+  'ship',
+]
 
 describe('renderer style assets', () => {
   it('keeps copied prototype tokens and app css byte-for-byte aligned', () => {
@@ -10,6 +20,14 @@ describe('renderer style assets', () => {
       read('express-yourself-html/styles/tokens.css'),
     )
     expect(read('src/renderer/styles/app.css')).toBe(read('express-yourself-html/styles/app.css'))
+  })
+
+  it('keeps copied screen css byte-for-byte aligned with linked prototypes', () => {
+    for (const screen of screenStyles) {
+      expect(read(`src/renderer/styles/screens/${screen}.css`)).toBe(
+        read(`express-yourself-html/styles/screens/${screen}.css`),
+      )
+    }
   })
 
   it('bundles local Geist font files', () => {
