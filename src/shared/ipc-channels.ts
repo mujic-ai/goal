@@ -67,6 +67,9 @@ export const IPC_CHANNELS = {
     get: 'config:get',
     set: 'config:set',
   },
+  seed: {
+    resetReservationV2: 'seed:reset-reservation-v2',
+  },
   attach: {
     add: 'attach:add',
   },

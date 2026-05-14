@@ -11,6 +11,7 @@ import { registerOverviewHandlers } from './overview'
 import { registerPreflightHandlers } from './preflight'
 import { registerPromptHandlers } from './prompt'
 import { registerProjectHandlers } from './project'
+import { registerSeedHandlers } from './seed'
 import { registerStoryboardHandlers } from './storyboard'
 
 export function registerIpcHandlers(): void {
@@ -18,6 +19,7 @@ export function registerIpcHandlers(): void {
   registerDataHandlers()
   registerProjectHandlers()
   registerConfigHandlers()
+  registerSeedHandlers()
   registerOverviewHandlers()
   registerFrameHandlers()
   registerBrainstormHandlers()

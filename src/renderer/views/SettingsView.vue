@@ -5,6 +5,8 @@ import { setConfig } from '../api/config'
 import { listData } from '../api/data'
 import { getLlmInfo } from '../api/llm'
 import { listPromptTemplates } from '../api/prompt'
+import { resetReservationV2Seed } from '../api/seed'
+import { useProjectStore } from '../stores/project'
 import type { LLMProviderInfo } from '../../shared/types/llm'
 import type { PromptTemplateMeta } from '../../shared/types/prompt'
 
@@ -31,10 +33,12 @@ const PREFLIGHT_RULES = [
 const CONTRACT_SECTIONS = ['goal', 'scope', 'requirements', 'data', 'api', 'rules', 'flow']
 
 const activeTab = ref<SettingsTab>('llm')
+const projects = useProjectStore()
 const providers = ref<LLMProviderInfo[]>([])
 const templates = ref<PromptTemplateMeta[]>([])
 const selectedTemplate = ref('')
 const config = ref<Record<string, string>>({})
+const resettingSeed = ref(false)
 const saving = ref(false)
 const savedAt = ref('')
 
@@ -108,6 +112,18 @@ async function saveDelivery(): Promise<void> {
 
 async function saveSimple(key: string): Promise<void> {
   await saveKey(key, config.value[key])
+}
+
+async function resetSeedProject(): Promise<void> {
+  resettingSeed.value = true
+  try {
+    const result = await resetReservationV2Seed()
+    await projects.refresh()
+    await projects.open(result.project.id)
+    savedAt.value = new Date().toLocaleTimeString()
+  } finally {
+    resettingSeed.value = false
+  }
 }
 
 function toggleJsonArray(key: string, value: string): void {
@@ -293,6 +309,19 @@ function readArray(raw: string | undefined): string[] {
           Database path
           <input v-model="config['storage.databasePath']">
         </label>
+        <div class="setting-action-row">
+          <div>
+            <span class="kicker mono">Seed</span>
+            <p>Reservation v2 示例项目会重置为完整 6 阶段数据。</p>
+          </div>
+          <button
+            class="btn btn-sm"
+            :disabled="resettingSeed"
+            @click="resetSeedProject"
+          >
+            重置示例项目
+          </button>
+        </div>
       </section>
 
       <section
@@ -521,6 +550,23 @@ textarea {
   border-radius: var(--r-md);
   background: var(--bg-elev-2);
   border: 1px solid var(--line-soft);
+}
+
+.setting-action-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px;
+  border-radius: var(--r-md);
+  background: var(--bg-elev-2);
+  border: 1px solid var(--line-soft);
+}
+
+.setting-action-row p {
+  margin: 4px 0 0;
+  color: var(--ink-4);
+  font-size: 12px;
 }
 
 .provider-path {

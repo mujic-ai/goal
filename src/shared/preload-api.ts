@@ -62,6 +62,7 @@ import type {
 } from './types/data'
 import type { ProjectCreateInput, ProjectRow } from './types/project'
 import type { ConfigEntryRow, ConfigGetInput, ConfigSetInput } from './types/config'
+import type { SeedResetReservationV2Output } from './types/seed'
 
 export interface AtlasPreloadApi {
   version: string
@@ -125,6 +126,9 @@ export interface AtlasPreloadApi {
   config: {
     get: (input: ConfigGetInput) => Promise<ConfigEntryRow | null>
     set: (input: ConfigSetInput) => Promise<ConfigEntryRow>
+  }
+  seed: {
+    resetReservationV2: () => Promise<SeedResetReservationV2Output>
   }
   project: {
     list: () => Promise<ProjectRow[]>

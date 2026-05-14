@@ -74,6 +74,9 @@ const atlasApi: AtlasPreloadApi = {
     get: (input) => ipcRenderer.invoke(IPC_CHANNELS.config.get, input),
     set: (input) => ipcRenderer.invoke(IPC_CHANNELS.config.set, input),
   },
+  seed: {
+    resetReservationV2: () => ipcRenderer.invoke(IPC_CHANNELS.seed.resetReservationV2),
+  },
   project: {
     list: () => ipcRenderer.invoke(IPC_CHANNELS.project.list),
     create: (input) => ipcRenderer.invoke(IPC_CHANNELS.project.create, input),
