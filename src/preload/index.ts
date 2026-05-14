@@ -34,6 +34,12 @@ const atlasApi: AtlasPreloadApi = {
     autogenFromContract: (input) =>
       ipcRenderer.invoke(IPC_CHANNELS.architect.autogenFromContract, input),
   },
+  storyboard: {
+    listGraph: (input) => ipcRenderer.invoke(IPC_CHANNELS.storyboard.listGraph, input),
+    upsertNode: (input) => ipcRenderer.invoke(IPC_CHANNELS.storyboard.upsertNode, input),
+    upsertEdge: (input) => ipcRenderer.invoke(IPC_CHANNELS.storyboard.upsertEdge, input),
+    selectPage: (input) => ipcRenderer.invoke(IPC_CHANNELS.storyboard.selectPage, input),
+  },
   llm: {
     info: () => ipcRenderer.invoke(IPC_CHANNELS.llm.info),
     streamStart: (input) => ipcRenderer.invoke(IPC_CHANNELS.llm.streamStart, input),

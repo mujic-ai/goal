@@ -35,6 +35,7 @@ export const IPC_CHANNELS = {
     autogenFromContract: 'arch:autogen-from-contract',
   },
   storyboard: {
+    listGraph: 'sb:list-graph',
     upsertNode: 'sb:upsert-node',
     upsertEdge: 'sb:upsert-edge',
     selectPage: 'sb:select-page',

@@ -30,6 +30,13 @@ import type {
   ArchitectUpsertEdgeInput,
   ArchitectUpsertNodeInput,
 } from './types/architect'
+import type {
+  StoryboardGraph,
+  StoryboardListGraphInput,
+  StoryboardSelectPageInput,
+  StoryboardUpsertEdgeInput,
+  StoryboardUpsertNodeInput,
+} from './types/storyboard'
 import type { ApplyOpsInput, ApplyOpsResponse } from './types/lui'
 import type { PromptRenderInput, PromptRenderOutput, PromptTemplateMeta } from './types/prompt'
 import type {
@@ -72,6 +79,12 @@ export interface AtlasPreloadApi {
     upsertNode: (input: ArchitectUpsertNodeInput) => Promise<ArchitectGraph>
     upsertEdge: (input: ArchitectUpsertEdgeInput) => Promise<ArchitectGraph>
     autogenFromContract: (input: ArchitectAutogenFromContractInput) => Promise<ArchitectGraph>
+  }
+  storyboard: {
+    listGraph: (input: StoryboardListGraphInput) => Promise<StoryboardGraph>
+    upsertNode: (input: StoryboardUpsertNodeInput) => Promise<StoryboardGraph>
+    upsertEdge: (input: StoryboardUpsertEdgeInput) => Promise<StoryboardGraph>
+    selectPage: (input: StoryboardSelectPageInput) => Promise<StoryboardGraph>
   }
   llm: {
     info: () => Promise<LLMProviderInfo[]>

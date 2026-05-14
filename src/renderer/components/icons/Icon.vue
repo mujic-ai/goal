@@ -26,6 +26,7 @@ const ICONS: Record<string, string> = {
   chevD: '<path d="M6 9l6 6 6-6"/>',
   copy: '<rect x="8" y="8" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v1"/>',
   decision: '<path d="M12 3 4 8v8l8 5 8-5V8z"/><path d="m9 12 2 2 4-5"/>',
+  diamond: '<path d="M12 3 21 12 12 21 3 12z"/>',
   doc: '<path d="M6 3h9l3 3v15H6z"/><path d="M15 3v4h4"/><path d="M9 12h6M9 16h4"/>',
   dots: '<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>',
   download: '<path d="M12 4v12M7 11l5 5 5-5"/><path d="M4 20h16"/>',
