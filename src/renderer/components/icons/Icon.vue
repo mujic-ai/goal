@@ -24,6 +24,7 @@ const ICONS: Record<string, string> = {
   bolt: '<path d="M13 2 4 14h7l-1 8 10-13h-7z"/>',
   check: '<path d="M5 12.5L9.5 17 19 7.5"/>',
   chevD: '<path d="M6 9l6 6 6-6"/>',
+  chevL: '<path d="M15 6l-6 6 6 6"/>',
   copy: '<rect x="8" y="8" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v1"/>',
   decision: '<path d="M12 3 4 8v8l8 5 8-5V8z"/><path d="m9 12 2 2 4-5"/>',
   diamond: '<path d="M12 3 21 12 12 21 3 12z"/>',

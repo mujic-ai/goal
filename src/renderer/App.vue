@@ -14,10 +14,16 @@ const { autoSavedLabel } = useAutoSave()
 
 const topbar = computed(() => TOPBAR_BY_ROUTE[String(route.name)] ?? TOPBAR_BY_ROUTE.overview)
 const projectName = computed(() => 'Reservation v2 — late-cancel policy')
+const hideCopilot = computed(() => route.name === 'frame-focus')
+const appGridTemplate = computed(() => (hideCopilot.value ? '256px minmax(0, 1fr) 0' : '256px 1fr 360px'))
 
 watch(
   () => route.path,
   (path) => {
+    if (path === '/frame/focus') {
+      shell.setCurrentStage('frame')
+      return
+    }
     const item = STAGE_NAV_ITEMS.find((stage) => stage.path === path)
     if (item) {
       shell.setCurrentStage(item.id as StageId)
@@ -144,7 +150,10 @@ const TOPBAR_BY_ROUTE: Record<
 </script>
 
 <template>
-  <div class="app">
+  <div
+    class="app"
+    :style="{ gridTemplateColumns: appGridTemplate }"
+  >
     <Sidebar
       :active-stage="shell.currentStage"
       :project="projectName"
@@ -161,6 +170,9 @@ const TOPBAR_BY_ROUTE: Record<
       <RouterView />
     </main>
 
-    <Copilot :stage-id="shell.currentStage" />
+    <Copilot
+      v-if="!hideCopilot"
+      :stage-id="shell.currentStage"
+    />
   </div>
 </template>

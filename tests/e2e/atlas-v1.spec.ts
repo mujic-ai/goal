@@ -99,7 +99,7 @@ const electronPath = require('electron') as string
 const ROUTES: Array<{ path: string; selector: string }> = [
   { path: '/overview', selector: '.ov' },
   { path: '/frame', selector: '.fr' },
-  { path: '/frame/focus', selector: '.placeholder-view' },
+  { path: '/frame/focus', selector: '.fr-focus' },
   { path: '/brainstorm', selector: '.bs' },
   { path: '/generated', selector: '.go' },
   { path: '/requirement/R1', selector: '.rd' },
@@ -196,6 +196,12 @@ test('Atlas v1 can progress from an empty project to preflighted handoff zip', a
       switchTimes.push(duration)
     }
     expect(Math.max(...switchTimes)).toBeLessThan(150)
+
+    await switchRoute(page, '/frame/focus', '.fr-focus')
+    await expect(page.locator('.copilot')).toHaveCount(0)
+    await expect(page.locator('.case-card')).toHaveCount(4)
+    await expect(page.locator('.ff-foot .btn.primary')).toBeEnabled()
+    await switchRoute(page, '/ship', '.sh')
 
     const shipData = await readShipData(page, project.id)
     expect(shipData.docs).toBe(3)
