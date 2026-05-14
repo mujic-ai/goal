@@ -13,4 +13,4 @@ mac:
   category: public.app-category.productivity
 dmg:
   artifactName: Atlas-${version}-${arch}.${ext}
-npmRebuild: true
+npmRebuild: false
