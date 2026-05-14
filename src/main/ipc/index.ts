@@ -1,4 +1,5 @@
 import { registerDataHandlers } from './data'
+import { registerFrameHandlers } from './frame'
 import { registerHealthHandlers } from './health'
 import { registerLlmHandlers } from './llm'
 import { registerOpsHandlers } from './ops'
@@ -9,6 +10,7 @@ export function registerIpcHandlers(): void {
   registerHealthHandlers()
   registerDataHandlers()
   registerProjectHandlers()
+  registerFrameHandlers()
   registerLlmHandlers()
   registerPromptHandlers()
   registerOpsHandlers()

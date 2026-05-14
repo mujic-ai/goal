@@ -15,6 +15,11 @@ const atlasApi: AtlasPreloadApi = {
   health: {
     ping: () => ipcRenderer.invoke(IPC_CHANNELS.health.ping),
   },
+  frame: {
+    load: (input) => ipcRenderer.invoke(IPC_CHANNELS.frame.load, input),
+    saveBrief: (input) => ipcRenderer.invoke(IPC_CHANNELS.frame.saveBrief, input),
+    extractAnchors: (input) => ipcRenderer.invoke(IPC_CHANNELS.frame.extractAnchors, input),
+  },
   llm: {
     info: () => ipcRenderer.invoke(IPC_CHANNELS.llm.info),
     streamStart: (input) => ipcRenderer.invoke(IPC_CHANNELS.llm.streamStart, input),

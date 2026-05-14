@@ -7,6 +7,14 @@ import type {
   LLMStreamStartInput,
   LLMStreamStartResponse,
 } from './types/llm'
+import type {
+  FrameExtractAnchorsInput,
+  FrameExtractAnchorsOutput,
+  FrameLoadInput,
+  FrameLoadOutput,
+  FrameSaveBriefInput,
+  FrameSaveBriefOutput,
+} from './types/frame'
 import type { ApplyOpsInput, ApplyOpsResponse } from './types/lui'
 import type { PromptRenderInput, PromptRenderOutput, PromptTemplateMeta } from './types/prompt'
 import type {
@@ -30,6 +38,11 @@ export interface AtlasPreloadApi {
   }
   health: {
     ping: () => Promise<HealthPingResponse>
+  }
+  frame: {
+    load: (input: FrameLoadInput) => Promise<FrameLoadOutput>
+    saveBrief: (input: FrameSaveBriefInput) => Promise<FrameSaveBriefOutput>
+    extractAnchors: (input: FrameExtractAnchorsInput) => Promise<FrameExtractAnchorsOutput>
   }
   llm: {
     info: () => Promise<LLMProviderInfo[]>
