@@ -1,0 +1,17 @@
+appId: com.atlas.clarification-workbench
+productName: Atlas Clarification Workbench
+directories:
+  output: dist
+files:
+  - out/**/*
+  - package.json
+mac:
+  target:
+    - target: dmg
+      arch:
+        - arm64
+  category: public.app-category.productivity
+dmg:
+  artifactName: Atlas-${version}-${arch}.${ext}
+npmRebuild: false
+
