@@ -20,6 +20,8 @@ const paths = computed(() => ICONS[props.name] ?? ICONS.question)
 
 const ICONS: Record<string, string> = {
   arrow: '<path d="M5 12h14M13 6l6 6-6 6" />',
+  api: '<path d="M5 8h14"/><path d="M5 16h14"/><path d="M8 5l-2 14"/><path d="M18 5l-2 14"/>',
+  bolt: '<path d="M13 2 4 14h7l-1 8 10-13h-7z"/>',
   check: '<path d="M5 12.5L9.5 17 19 7.5"/>',
   chevD: '<path d="M6 9l6 6 6-6"/>',
   copy: '<rect x="8" y="8" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v1"/>',
@@ -29,6 +31,7 @@ const ICONS: Record<string, string> = {
   download: '<path d="M12 4v12M7 11l5 5 5-5"/><path d="M4 20h16"/>',
   flag: '<path d="M5 21V4"/><path d="M5 4h12l-2 5 2 5H5"/>',
   filter: '<path d="M3 5h18l-7 9v6l-4-2v-4z"/>',
+  grid: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',
   history: '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/>',
   layers:
     '<path d="M12 2 2 7l10 5 10-5-10-5z"/><path d="m2 17 10 5 10-5"/><path d="m2 12 10 5 10-5"/>',
@@ -46,7 +49,10 @@ const ICONS: Record<string, string> = {
   share: '<path d="M12 16V4M8 8l4-4 4 4"/><path d="M4 14v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/>',
   sparkle:
     '<path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/>',
+  table:
+    '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 4v16M15 4v16"/>',
   warn: '<path d="M12 3 2 20h20L12 3z"/><path d="M12 9v5M12 17h.01"/>',
+  x: '<path d="M18 6 6 18M6 6l12 12"/>',
   zap: '<path d="M13 3L4 14h7l-1 7 9-11h-7l1-7z"/>',
 }
 </script>

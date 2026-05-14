@@ -29,6 +29,7 @@ export const IPC_CHANNELS = {
     lockRequirements: 'decide:lock-requirements',
   },
   architect: {
+    listGraph: 'arch:list-graph',
     upsertNode: 'arch:upsert-node',
     upsertEdge: 'arch:upsert-edge',
     autogenFromContract: 'arch:autogen-from-contract',

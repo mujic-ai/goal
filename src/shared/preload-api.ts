@@ -23,6 +23,13 @@ import type {
   BrainstormUpsertEdgeInput,
   BrainstormUpsertNodeInput,
 } from './types/brainstorm'
+import type {
+  ArchitectAutogenFromContractInput,
+  ArchitectGraph,
+  ArchitectListGraphInput,
+  ArchitectUpsertEdgeInput,
+  ArchitectUpsertNodeInput,
+} from './types/architect'
 import type { ApplyOpsInput, ApplyOpsResponse } from './types/lui'
 import type { PromptRenderInput, PromptRenderOutput, PromptTemplateMeta } from './types/prompt'
 import type {
@@ -59,6 +66,12 @@ export interface AtlasPreloadApi {
     generateOutputs: (
       input: BrainstormGenerateOutputsInput,
     ) => Promise<BrainstormGenerateOutputsOutput>
+  }
+  architect: {
+    listGraph: (input: ArchitectListGraphInput) => Promise<ArchitectGraph>
+    upsertNode: (input: ArchitectUpsertNodeInput) => Promise<ArchitectGraph>
+    upsertEdge: (input: ArchitectUpsertEdgeInput) => Promise<ArchitectGraph>
+    autogenFromContract: (input: ArchitectAutogenFromContractInput) => Promise<ArchitectGraph>
   }
   llm: {
     info: () => Promise<LLMProviderInfo[]>
