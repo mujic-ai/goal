@@ -2,6 +2,13 @@ export const IPC_CHANNELS = {
   health: {
     ping: 'health:ping',
   },
+  data: {
+    list: 'data:list',
+    get: 'data:get',
+    upsert: 'data:upsert',
+    softDelete: 'data:soft-delete',
+    updateWithVersion: 'data:update-with-version',
+  },
   project: {
     list: 'project:list',
     create: 'project:create',

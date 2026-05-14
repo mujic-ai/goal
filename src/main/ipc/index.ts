@@ -1,6 +1,9 @@
+import { registerDataHandlers } from './data'
 import { registerHealthHandlers } from './health'
+import { registerProjectHandlers } from './project'
 
 export function registerIpcHandlers(): void {
   registerHealthHandlers()
+  registerDataHandlers()
+  registerProjectHandlers()
 }
-
