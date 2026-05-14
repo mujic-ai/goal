@@ -61,6 +61,7 @@ import type {
   DataUpsertInput,
 } from './types/data'
 import type { ProjectCreateInput, ProjectRow } from './types/project'
+import type { ConfigEntryRow, ConfigGetInput, ConfigSetInput } from './types/config'
 
 export interface AtlasPreloadApi {
   version: string
@@ -120,6 +121,10 @@ export interface AtlasPreloadApi {
   prompt: {
     list: () => Promise<PromptTemplateMeta[]>
     render: (input: PromptRenderInput) => Promise<PromptRenderOutput>
+  }
+  config: {
+    get: (input: ConfigGetInput) => Promise<ConfigEntryRow | null>
+    set: (input: ConfigSetInput) => Promise<ConfigEntryRow>
   }
   project: {
     list: () => Promise<ProjectRow[]>

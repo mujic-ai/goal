@@ -70,6 +70,10 @@ const atlasApi: AtlasPreloadApi = {
     list: () => ipcRenderer.invoke(IPC_CHANNELS.prompt.list),
     render: (input) => ipcRenderer.invoke(IPC_CHANNELS.prompt.render, input),
   },
+  config: {
+    get: (input) => ipcRenderer.invoke(IPC_CHANNELS.config.get, input),
+    set: (input) => ipcRenderer.invoke(IPC_CHANNELS.config.set, input),
+  },
   project: {
     list: () => ipcRenderer.invoke(IPC_CHANNELS.project.list),
     create: (input) => ipcRenderer.invoke(IPC_CHANNELS.project.create, input),

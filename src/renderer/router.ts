@@ -7,6 +7,7 @@ import FrameView from './views/FrameView.vue'
 import GeneratedOutputView from './views/GeneratedOutputView.vue'
 import OverviewView from './views/OverviewView.vue'
 import RequirementDetailView from './views/RequirementDetailView.vue'
+import SettingsView from './views/SettingsView.vue'
 import ShipView from './views/ShipView.vue'
 import StoryboardView from './views/StoryboardView.vue'
 
@@ -22,6 +23,7 @@ export const routes: RouteRecordRaw[] = [
   { path: '/architect', name: 'architect', component: ArchitectView },
   { path: '/storyboard', name: 'storyboard', component: StoryboardView },
   { path: '/ship', name: 'ship', component: ShipView },
+  { path: '/settings', name: 'settings', component: SettingsView },
 ]
 
 export function createAtlasRouter() {

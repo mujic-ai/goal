@@ -130,6 +130,16 @@ const TOPBAR_BY_ROUTE: Record<
       { label: '导出 ZIP', icon: 'download', variant: 'primary' },
     ],
   },
+  settings: {
+    kicker: 'SETTINGS · LOCAL',
+    title: '设置',
+    sub: '配置 Codex CLI、Prompt 覆盖、存储、编辑与交付开关。',
+    actions: [
+      { label: '重置示例项目', icon: 'history', variant: 'ghost' },
+      { label: '导出整个项目', icon: 'download' },
+      { label: '保存设置', icon: 'check', variant: 'primary' },
+    ],
+  },
 }
 </script>
 

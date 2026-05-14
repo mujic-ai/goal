@@ -48,6 +48,7 @@ export class CodexProvider implements LLMProvider {
         id: 'codex',
         displayName: '本地 Codex CLI',
         version: result.stdout.trim() || cliPath,
+        path: cliPath,
         capabilities: ['chat', 'json-mode', 'multi-turn'],
         available: true,
       }

@@ -4,6 +4,7 @@ export interface LLMProviderInfo {
   id: string
   displayName: string
   version: string
+  path?: string
   capabilities: LLMCapability[]
   available: boolean
   reason?: string

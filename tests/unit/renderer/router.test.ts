@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { routes } from '../../../src/renderer/router'
 
 describe('renderer router', () => {
-  it('registers the 10 Atlas board routes plus root redirect', () => {
+  it('registers the Atlas board routes, settings, and root redirect', () => {
     const paths = routes.map((route) => route.path)
 
     expect(paths).toEqual([
@@ -17,6 +17,7 @@ describe('renderer router', () => {
       '/architect',
       '/storyboard',
       '/ship',
+      '/settings',
     ])
   })
 })
