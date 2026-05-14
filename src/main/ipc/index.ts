@@ -6,6 +6,7 @@ import { registerFrameHandlers } from './frame'
 import { registerHealthHandlers } from './health'
 import { registerLlmHandlers } from './llm'
 import { registerOpsHandlers } from './ops'
+import { registerOverviewHandlers } from './overview'
 import { registerPreflightHandlers } from './preflight'
 import { registerPromptHandlers } from './prompt'
 import { registerProjectHandlers } from './project'
@@ -15,6 +16,7 @@ export function registerIpcHandlers(): void {
   registerHealthHandlers()
   registerDataHandlers()
   registerProjectHandlers()
+  registerOverviewHandlers()
   registerFrameHandlers()
   registerBrainstormHandlers()
   registerArchitectHandlers()

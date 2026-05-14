@@ -14,6 +14,9 @@ export const IPC_CHANNELS = {
     create: 'project:create',
     open: 'project:open',
   },
+  overview: {
+    summary: 'overview:summary',
+  },
   frame: {
     load: 'frame:load',
     saveBrief: 'frame:save-brief',

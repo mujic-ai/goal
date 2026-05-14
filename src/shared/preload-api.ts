@@ -49,6 +49,7 @@ import type {
   PreflightStageCheckInput,
   PreflightStageCheckReport,
 } from './types/preflight'
+import type { OverviewSummary, OverviewSummaryInput } from './types/overview'
 import type { ApplyOpsInput, ApplyOpsResponse } from './types/lui'
 import type { PromptRenderInput, PromptRenderOutput, PromptTemplateMeta } from './types/prompt'
 import type {
@@ -124,5 +125,8 @@ export interface AtlasPreloadApi {
     list: () => Promise<ProjectRow[]>
     create: (input: ProjectCreateInput) => Promise<ProjectRow>
     open: (input: { id: string }) => Promise<ProjectRow | null>
+  }
+  overview: {
+    summary: (input: OverviewSummaryInput) => Promise<OverviewSummary>
   }
 }

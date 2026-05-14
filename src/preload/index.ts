@@ -75,6 +75,9 @@ const atlasApi: AtlasPreloadApi = {
     create: (input) => ipcRenderer.invoke(IPC_CHANNELS.project.create, input),
     open: (input) => ipcRenderer.invoke(IPC_CHANNELS.project.open, input),
   },
+  overview: {
+    summary: (input) => ipcRenderer.invoke(IPC_CHANNELS.overview.summary, input),
+  },
 }
 
 contextBridge.exposeInMainWorld('atlas', atlasApi)
