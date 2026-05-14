@@ -1,0 +1,87 @@
+/* Atlas — deep, calm, product-grade dark theme.
+   One muted iris accent; warm/cool greys are intentional (slight cool tilt). */
+
+:root {
+  /* surface */
+  --bg-canvas:       oklch(0.155 0.012 264);   /* page bg, behind everything */
+  --bg-app:          oklch(0.180 0.013 264);   /* app shell */
+  --bg-rail:         oklch(0.165 0.012 264);   /* sidebars */
+  --bg-elev-1:       oklch(0.215 0.014 264);   /* cards, panels */
+  --bg-elev-2:       oklch(0.245 0.014 264);   /* nested cards, hovers */
+  --bg-input:        oklch(0.200 0.013 264);
+  --bg-input-focus:  oklch(0.225 0.014 264);
+
+  /* lines */
+  --line-soft:       oklch(0.270 0.014 264);
+  --line-mid:        oklch(0.330 0.014 264);
+  --line-strong:     oklch(0.420 0.014 264);
+  --line-focus:      oklch(0.72 0.13 268 / 0.6);
+
+  /* text */
+  --ink-1:           oklch(0.965 0.006 264);
+  --ink-2:           oklch(0.82 0.010 264);
+  --ink-3:           oklch(0.66 0.013 264);
+  --ink-4:           oklch(0.52 0.014 264);
+  --ink-5:           oklch(0.40 0.013 264);
+
+  /* accents — single hue family for cohesion */
+  --iris:            oklch(0.74 0.15 268);
+  --iris-hi:         oklch(0.80 0.13 268);
+  --iris-soft:       oklch(0.30 0.06 268);
+  --iris-glow:       oklch(0.74 0.15 268 / 0.18);
+
+  /* semantic — used sparingly */
+  --amber:           oklch(0.80 0.14 75);
+  --amber-soft:      oklch(0.32 0.07 75);
+  --green:           oklch(0.78 0.13 160);
+  --green-soft:      oklch(0.28 0.06 160);
+  --rose:            oklch(0.74 0.16 22);
+  --rose-soft:       oklch(0.30 0.08 22);
+  --teal:            oklch(0.76 0.10 200);
+  --teal-soft:       oklch(0.28 0.05 200);
+
+  /* lane tints used in Brainstorm + Architect */
+  --tint-scenario:   oklch(0.72 0.14 220);
+  --tint-constraint: oklch(0.78 0.13 75);
+  --tint-question:   oklch(0.76 0.15 320);
+  --tint-decision:   oklch(0.78 0.13 160);
+
+  /* radius */
+  --r-xs: 4px;
+  --r-sm: 6px;
+  --r-md: 10px;
+  --r-lg: 14px;
+  --r-xl: 20px;
+  --r-2xl: 28px;
+  --r-pill: 999px;
+
+  /* shadow */
+  --shadow-1: 0 1px 0 0 oklch(1 0 0 / 0.03) inset, 0 1px 2px 0 oklch(0 0 0 / 0.4);
+  --shadow-2: 0 1px 0 0 oklch(1 0 0 / 0.04) inset, 0 12px 32px -12px oklch(0 0 0 / 0.55);
+  --shadow-pop: 0 24px 60px -16px oklch(0 0 0 / 0.7);
+  --shadow-glow: 0 0 0 1px var(--iris-soft), 0 0 24px -2px var(--iris-glow);
+
+  /* type */
+  --font-sans: "Geist", ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Helvetica Neue", sans-serif;
+  --font-mono: "Geist Mono", "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  /* easings */
+  --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+}
+
+* { box-sizing: border-box; }
+
+html, body { margin: 0; padding: 0; }
+
+body {
+  font-family: var(--font-sans);
+  font-feature-settings: "ss01", "cv05", "cv11";
+  color: var(--ink-1);
+  background: var(--bg-canvas);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+.mono { font-family: var(--font-mono); font-feature-settings: "ss01", "cv05"; }
+.upper { text-transform: uppercase; letter-spacing: 0.08em; }
