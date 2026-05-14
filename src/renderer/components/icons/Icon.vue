@@ -28,6 +28,8 @@ const ICONS: Record<string, string> = {
   flag: '<path d="M5 21V4"/><path d="M5 4h12l-2 5 2 5H5"/>',
   filter: '<path d="M3 5h18l-7 9v6l-4-2v-4z"/>',
   history: '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/>',
+  layers:
+    '<path d="M12 2 2 7l10 5 10-5-10-5z"/><path d="m2 17 10 5 10-5"/><path d="m2 12 10 5 10-5"/>',
   map: '<path d="M9 4v16M15 6v16"/><path d="M3 6l6-2 6 2 6-2v16l-6 2-6-2-6 2z"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
   question:
@@ -36,6 +38,7 @@ const ICONS: Record<string, string> = {
   send: '<path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4z"/>',
   scenario:
     '<path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h16"/><path d="M8 4v4M16 10v4M12 16v4"/>',
+  rule: '<path d="M4 5h16"/><path d="M4 12h16"/><path d="M4 19h16"/><path d="M8 3v4M16 10v4M12 17v4"/>',
   share: '<path d="M12 16V4M8 8l4-4 4 4"/><path d="M4 14v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/>',
   sparkle:
     '<path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/>',

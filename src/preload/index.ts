@@ -20,6 +20,11 @@ const atlasApi: AtlasPreloadApi = {
     saveBrief: (input) => ipcRenderer.invoke(IPC_CHANNELS.frame.saveBrief, input),
     extractAnchors: (input) => ipcRenderer.invoke(IPC_CHANNELS.frame.extractAnchors, input),
   },
+  brainstorm: {
+    listGraph: (input) => ipcRenderer.invoke(IPC_CHANNELS.brainstorm.listGraph, input),
+    upsertNode: (input) => ipcRenderer.invoke(IPC_CHANNELS.brainstorm.upsertNode, input),
+    upsertEdge: (input) => ipcRenderer.invoke(IPC_CHANNELS.brainstorm.upsertEdge, input),
+  },
   llm: {
     info: () => ipcRenderer.invoke(IPC_CHANNELS.llm.info),
     streamStart: (input) => ipcRenderer.invoke(IPC_CHANNELS.llm.streamStart, input),

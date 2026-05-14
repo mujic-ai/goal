@@ -121,6 +121,26 @@ export const useCopilotStore = defineStore('copilot', () => {
     await cancelLlmStream({ requestId })
   }
 
+  function addAiMessage(input: {
+    id?: string
+    stage?: StageId
+    body: string
+    suggestions?: LuiSuggestion[]
+  }): void {
+    const stage = input.stage ?? activeStage.value
+    const id = input.id ?? ulid()
+    if (messages.value.some((message) => message.id === id)) {
+      return
+    }
+    messages.value.push({
+      id,
+      role: 'ai',
+      body: input.body,
+      stage,
+      suggestions: input.suggestions ?? [],
+    })
+  }
+
   async function acceptSuggestion(messageId: string, suggestion: LuiSuggestion): Promise<void> {
     if (suggestion.writeOps?.length) {
       await applyOps({ suggestionId: suggestion.id, writeOps: suggestion.writeOps })
@@ -139,6 +159,7 @@ export const useCopilotStore = defineStore('copilot', () => {
   return {
     acceptSuggestion,
     activeStage,
+    addAiMessage,
     ask,
     boot,
     cancel,

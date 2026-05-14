@@ -15,6 +15,12 @@ import type {
   FrameSaveBriefInput,
   FrameSaveBriefOutput,
 } from './types/frame'
+import type {
+  BrainstormGraph,
+  BrainstormListGraphInput,
+  BrainstormUpsertEdgeInput,
+  BrainstormUpsertNodeInput,
+} from './types/brainstorm'
 import type { ApplyOpsInput, ApplyOpsResponse } from './types/lui'
 import type { PromptRenderInput, PromptRenderOutput, PromptTemplateMeta } from './types/prompt'
 import type {
@@ -43,6 +49,11 @@ export interface AtlasPreloadApi {
     load: (input: FrameLoadInput) => Promise<FrameLoadOutput>
     saveBrief: (input: FrameSaveBriefInput) => Promise<FrameSaveBriefOutput>
     extractAnchors: (input: FrameExtractAnchorsInput) => Promise<FrameExtractAnchorsOutput>
+  }
+  brainstorm: {
+    listGraph: (input: BrainstormListGraphInput) => Promise<BrainstormGraph>
+    upsertNode: (input: BrainstormUpsertNodeInput) => Promise<BrainstormGraph>
+    upsertEdge: (input: BrainstormUpsertEdgeInput) => Promise<BrainstormGraph>
   }
   llm: {
     info: () => Promise<LLMProviderInfo[]>
