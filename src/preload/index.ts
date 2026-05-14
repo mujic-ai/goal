@@ -24,6 +24,8 @@ const atlasApi: AtlasPreloadApi = {
     listGraph: (input) => ipcRenderer.invoke(IPC_CHANNELS.brainstorm.listGraph, input),
     upsertNode: (input) => ipcRenderer.invoke(IPC_CHANNELS.brainstorm.upsertNode, input),
     upsertEdge: (input) => ipcRenderer.invoke(IPC_CHANNELS.brainstorm.upsertEdge, input),
+    generateOutputs: (input) =>
+      ipcRenderer.invoke(IPC_CHANNELS.brainstorm.generateOutputs, input),
   },
   llm: {
     info: () => ipcRenderer.invoke(IPC_CHANNELS.llm.info),

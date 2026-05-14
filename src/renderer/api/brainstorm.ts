@@ -1,4 +1,5 @@
 import type {
+  BrainstormGenerateOutputsInput,
   BrainstormListGraphInput,
   BrainstormUpsertEdgeInput,
   BrainstormUpsertNodeInput,
@@ -14,4 +15,8 @@ export function upsertBrainstormNode(input: BrainstormUpsertNodeInput) {
 
 export function upsertBrainstormEdge(input: BrainstormUpsertEdgeInput) {
   return window.atlas.brainstorm.upsertEdge(input)
+}
+
+export function generateBrainstormOutputs(input: BrainstormGenerateOutputsInput) {
+  return window.atlas.brainstorm.generateOutputs(input)
 }

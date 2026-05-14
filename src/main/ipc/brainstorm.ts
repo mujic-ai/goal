@@ -2,6 +2,7 @@ import { z } from 'zod'
 import { IPC_CHANNELS } from '../../shared/ipc-channels'
 import type {
   BrainstormEdgeRow,
+  BrainstormGenerateOutputsOutput,
   BrainstormGraph,
   BrainstormNodeRow,
   BrainstormUpsertEdgeInput,
@@ -71,6 +72,10 @@ export function registerBrainstormHandlers(): void {
   registerIpcHandler(IPC_CHANNELS.brainstorm.upsertNode, nodeSchema, (input) => upsertNode(input))
 
   registerIpcHandler(IPC_CHANNELS.brainstorm.upsertEdge, edgeSchema, (input) => upsertEdge(input))
+
+  registerIpcHandler(IPC_CHANNELS.brainstorm.generateOutputs, graphInputSchema, ({ projectId }) =>
+    generateOutputs(projectId),
+  )
 }
 
 export function listGraph(projectId: string): BrainstormGraph {
@@ -117,6 +122,35 @@ export function upsertEdge(input: BrainstormUpsertEdgeInput): BrainstormGraph {
     deleted_at: null,
   })
   return readGraph(input.projectId)
+}
+
+export function generateOutputs(projectId: string): BrainstormGenerateOutputsOutput {
+  ensureBrainstormSeed(projectId)
+  const graph = readGraph(projectId)
+  const nodesByBusinessId = new Map(graph.nodes.map((node) => [readNodeBusinessId(node), node]))
+  const demandNodes = graph.nodes
+    .filter((node) => node.col === 'demand')
+    .sort((left, right) => left.pos_y - right.pos_y)
+
+  return {
+    tree: OUTPUT_TREE,
+    requirements: demandNodes.map((node) => ({
+      id: readNodeBusinessId(node),
+      sourceNode: node.id,
+      title: node.title,
+      state: node.state ?? 'draft',
+      sources: sourcesForDemand(readNodeBusinessId(node), nodesByBusinessId),
+      body: node.body ?? '',
+    })),
+    pack: {
+      requirements: demandNodes.length,
+      kr: graph.nodes.filter((node) => node.kind === 'kr').length + 3,
+      ng: graph.nodes.filter((node) => node.kind === 'ng').length + 4,
+      pending: graph.nodes.filter((node) => node.state === 'explore').length,
+      roots: OUTPUT_TREE.length,
+      objectives: countObjectives(OUTPUT_TREE),
+    },
+  }
 }
 
 export function ensureBrainstormSeed(projectId: string): void {
@@ -173,6 +207,11 @@ function readGraph(projectId: string): BrainstormGraph {
   }
 }
 
+function readNodeBusinessId(node: BrainstormNodeRow): string {
+  const extra = parseExtra(node.extra)
+  return readString(extra.businessId) ?? node.id.split('_').at(-1) ?? node.id
+}
+
 function nodeDbId(projectId: string, id: string): string {
   return `N_${projectId}_${id}`
 }
@@ -187,6 +226,22 @@ function readBusinessId(node: RowData, projectId: string): string {
     readString(extra.businessId) ??
     String(node.id ?? '').replace(new RegExp(`^N_${escapeRegExp(projectId)}_`), '')
   )
+}
+
+function sourcesForDemand(
+  demandId: string,
+  nodesByBusinessId: Map<string, BrainstormNodeRow>,
+): string[] {
+  const fallback: Record<string, string[]> = {
+    R1: ['M2', 'S2', 'G1', 'O1', 'K1', 'N1'],
+    R2: ['S1', 'G2', 'O2', 'K2', 'N1', 'N2'],
+    R3: ['S3', 'G3', 'O2', 'K2'],
+  }
+  return (fallback[demandId] ?? [demandId]).filter((id) => nodesByBusinessId.has(id) || id === demandId)
+}
+
+function countObjectives(nodes: typeof OUTPUT_TREE): number {
+  return nodes.reduce((sum, node) => sum + 1 + countObjectives(node.children), 0)
 }
 
 function parseExtra(raw: string): Record<string, unknown> {
@@ -433,3 +488,40 @@ const BS_SEED_EDGES: SeedEdge[] = [
   { from: 'N2', to: 'R2', w: 6, tone: 'shared' },
   { from: 'K2', to: 'R3', w: 5, tone: 'demand' },
 ]
+
+const OUTPUT_TREE = [
+  {
+    idx: 'O1',
+    text: '让取消率目标变得可信',
+    source: 'G1',
+    krs: ['主动取消率按 actor / reason 分层可观测', '新旧口径差异在看板中可对照'],
+    ngs: ['商家拒单不进入用户责任', '未备餐前不得收费'],
+    children: [
+      {
+        idx: 'O1.1',
+        text: '取消归因细分',
+        source: 'R1',
+        krs: ['接口返回 actor / reason / is_user_responsible'],
+        ngs: ['不改订单关闭时序'],
+        children: [],
+      },
+    ],
+  },
+  {
+    idx: 'O2',
+    text: '降低冲动型取消',
+    source: 'G2',
+    krs: ['晚高峰确认后仍取消率下降', '投诉率不高于当前基线'],
+    ngs: ['不一刀切收费', 'VIP 权益不被覆盖'],
+    children: [
+      {
+        idx: 'O2.1',
+        text: '取消成本提示与免责展示',
+        source: 'R2',
+        krs: ['取消确认页展示成本与免责状态'],
+        ngs: ['不重写订单详情页'],
+        children: [],
+      },
+    ],
+  },
+] satisfies BrainstormGenerateOutputsOutput['tree']

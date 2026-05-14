@@ -45,3 +45,38 @@ export interface BrainstormUpsertEdgeInput {
   projectId: string
   edge: Partial<BrainstormEdgeRow> & Pick<BrainstormEdgeRow, 'id' | 'from_node' | 'to_node'>
 }
+
+export interface GeneratedObjectiveNode {
+  idx: string
+  text: string
+  source: string
+  krs: string[]
+  ngs: string[]
+  children: GeneratedObjectiveNode[]
+}
+
+export interface GeneratedRequirement {
+  id: string
+  sourceNode: string
+  title: string
+  state: string
+  sources: string[]
+  body: string
+}
+
+export interface BrainstormGenerateOutputsInput {
+  projectId: string
+}
+
+export interface BrainstormGenerateOutputsOutput {
+  tree: GeneratedObjectiveNode[]
+  requirements: GeneratedRequirement[]
+  pack: {
+    requirements: number
+    kr: number
+    ng: number
+    pending: number
+    roots: number
+    objectives: number
+  }
+}

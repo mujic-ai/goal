@@ -17,6 +17,8 @@ import type {
 } from './types/frame'
 import type {
   BrainstormGraph,
+  BrainstormGenerateOutputsInput,
+  BrainstormGenerateOutputsOutput,
   BrainstormListGraphInput,
   BrainstormUpsertEdgeInput,
   BrainstormUpsertNodeInput,
@@ -54,6 +56,9 @@ export interface AtlasPreloadApi {
     listGraph: (input: BrainstormListGraphInput) => Promise<BrainstormGraph>
     upsertNode: (input: BrainstormUpsertNodeInput) => Promise<BrainstormGraph>
     upsertEdge: (input: BrainstormUpsertEdgeInput) => Promise<BrainstormGraph>
+    generateOutputs: (
+      input: BrainstormGenerateOutputsInput,
+    ) => Promise<BrainstormGenerateOutputsOutput>
   }
   llm: {
     info: () => Promise<LLMProviderInfo[]>

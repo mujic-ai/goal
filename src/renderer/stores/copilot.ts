@@ -156,6 +156,11 @@ export const useCopilotStore = defineStore('copilot', () => {
     selectionBadge.value = selection
   }
 
+  function setStageContext(nextContextLine: string, nextQuickActions: string[] = []): void {
+    contextLine.value = nextContextLine
+    quickActions.value = nextQuickActions
+  }
+
   return {
     acceptSuggestion,
     activeStage,
@@ -168,6 +173,7 @@ export const useCopilotStore = defineStore('copilot', () => {
     messages,
     quickActions,
     selectionBadge,
+    setStageContext,
     setSelection,
     streaming,
     visibleMessages,

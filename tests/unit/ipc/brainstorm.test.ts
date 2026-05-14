@@ -7,7 +7,7 @@ import {
   getRepositories,
   initializeMainDatabase,
 } from '../../../src/main/db/bootstrap'
-import { listGraph, upsertNode } from '../../../src/main/ipc/brainstorm'
+import { generateOutputs, listGraph, upsertNode } from '../../../src/main/ipc/brainstorm'
 
 const tempDirs: string[] = []
 
@@ -69,5 +69,21 @@ describe('brainstorm IPC helpers', () => {
     const m0 = graph.nodes.find((node) => node.id === 'N_P_BS_M0')
     expect(m0?.col).toBe('material')
     expect(m0?.pos_y).toBe(220)
+  })
+
+  it('generates a read-only output package from the graph', () => {
+    setupProject()
+    listGraph('P_BS')
+
+    const output = generateOutputs('P_BS')
+
+    expect(output.tree).toHaveLength(2)
+    expect(output.pack.requirements).toBe(3)
+    expect(output.requirements[0]).toMatchObject({
+      id: 'R1',
+      title: '取消归因细分',
+      state: 'ready',
+    })
+    expect(output.requirements[0].sources).toContain('G1')
   })
 })
