@@ -1,0 +1,53 @@
+<script setup lang="ts">
+/* eslint-disable vue/no-v-html */
+import { computed } from 'vue'
+
+const props = withDefaults(
+  defineProps<{
+    name: string
+    size?: number
+    strokeWidth?: number
+    cls?: string
+  }>(),
+  {
+    size: 14,
+    strokeWidth: 1.75,
+    cls: '',
+  },
+)
+
+const paths = computed(() => ICONS[props.name] ?? ICONS.question)
+
+const ICONS: Record<string, string> = {
+  arrow: '<path d="M5 12h14M13 6l6 6-6 6" />',
+  check: '<path d="M5 12.5L9.5 17 19 7.5"/>',
+  chevD: '<path d="M6 9l6 6 6-6"/>',
+  dots: '<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>',
+  download: '<path d="M12 4v12M7 11l5 5 5-5"/><path d="M4 20h16"/>',
+  filter: '<path d="M3 5h18l-7 9v6l-4-2v-4z"/>',
+  history: '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/>',
+  map: '<path d="M9 4v16M15 6v16"/><path d="M3 6l6-2 6 2 6-2v16l-6 2-6-2-6 2z"/>',
+  question:
+    '<circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.8.4-1 1-1 1.7"/><path d="M12 17h.01"/>',
+  search: '<circle cx="11" cy="11" r="7"/><path d="M21 21l-4.5-4.5"/>',
+  share: '<path d="M12 16V4M8 8l4-4 4 4"/><path d="M4 14v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/>',
+  sparkle:
+    '<path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/>',
+  zap: '<path d="M13 3L4 14h7l-1 7 9-11h-7l1-7z"/>',
+}
+</script>
+
+<template>
+  <svg
+    viewBox="0 0 24 24"
+    :width="size"
+    :height="size"
+    fill="none"
+    stroke="currentColor"
+    :stroke-width="strokeWidth"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    :class="cls"
+    v-html="paths"
+  />
+</template>
