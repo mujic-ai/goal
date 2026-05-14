@@ -1,6 +1,7 @@
 import { registerArchitectHandlers } from './architect'
 import { registerBrainstormHandlers } from './brainstorm'
 import { registerDataHandlers } from './data'
+import { registerDocHandlers } from './doc'
 import { registerFrameHandlers } from './frame'
 import { registerHealthHandlers } from './health'
 import { registerLlmHandlers } from './llm'
@@ -17,6 +18,7 @@ export function registerIpcHandlers(): void {
   registerBrainstormHandlers()
   registerArchitectHandlers()
   registerStoryboardHandlers()
+  registerDocHandlers()
   registerLlmHandlers()
   registerPromptHandlers()
   registerOpsHandlers()

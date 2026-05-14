@@ -40,6 +40,11 @@ const atlasApi: AtlasPreloadApi = {
     upsertEdge: (input) => ipcRenderer.invoke(IPC_CHANNELS.storyboard.upsertEdge, input),
     selectPage: (input) => ipcRenderer.invoke(IPC_CHANNELS.storyboard.selectPage, input),
   },
+  doc: {
+    generateContract: (input) => ipcRenderer.invoke(IPC_CHANNELS.doc.generateContract, input),
+    generateGraph: (input) => ipcRenderer.invoke(IPC_CHANNELS.doc.generateGraph, input),
+    generateAcceptance: (input) => ipcRenderer.invoke(IPC_CHANNELS.doc.generateAcceptance, input),
+  },
   llm: {
     info: () => ipcRenderer.invoke(IPC_CHANNELS.llm.info),
     streamStart: (input) => ipcRenderer.invoke(IPC_CHANNELS.llm.streamStart, input),

@@ -37,6 +37,12 @@ import type {
   StoryboardUpsertEdgeInput,
   StoryboardUpsertNodeInput,
 } from './types/storyboard'
+import type {
+  GenerateAcceptanceOutput,
+  GenerateContractOutput,
+  GenerateDocInput,
+  GenerateGraphOutput,
+} from './types/doc'
 import type { ApplyOpsInput, ApplyOpsResponse } from './types/lui'
 import type { PromptRenderInput, PromptRenderOutput, PromptTemplateMeta } from './types/prompt'
 import type {
@@ -85,6 +91,11 @@ export interface AtlasPreloadApi {
     upsertNode: (input: StoryboardUpsertNodeInput) => Promise<StoryboardGraph>
     upsertEdge: (input: StoryboardUpsertEdgeInput) => Promise<StoryboardGraph>
     selectPage: (input: StoryboardSelectPageInput) => Promise<StoryboardGraph>
+  }
+  doc: {
+    generateContract: (input: GenerateDocInput) => Promise<GenerateContractOutput>
+    generateGraph: (input: GenerateDocInput) => Promise<GenerateGraphOutput>
+    generateAcceptance: (input: GenerateDocInput) => Promise<GenerateAcceptanceOutput>
   }
   llm: {
     info: () => Promise<LLMProviderInfo[]>

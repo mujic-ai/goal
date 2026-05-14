@@ -2,6 +2,11 @@ import MarkdownIt from 'markdown-it'
 import { codeToHtml } from 'shiki'
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
+import {
+  generateAcceptanceDoc,
+  generateContractDoc,
+  generateGraphDoc,
+} from '../api/doc'
 import { listData } from '../api/data'
 
 type ShipDocKind = 'contract' | 'graph' | 'acceptance'
@@ -122,7 +127,8 @@ export const useShipStore = defineStore('ship', () => {
     try {
       const snapshot = await readSnapshot(project)
       counts.value = snapshot.counts
-      docs.value = snapshot.docs.length > 0 ? snapshot.docs : buildFallbackDocs(snapshot)
+      docs.value =
+        snapshot.docs.length >= 3 ? snapshot.docs : await generateMissingDocs(project)
       preflight.value = snapshot.preflight.length > 0 ? snapshot.preflight : buildPreflight(snapshot)
       promptBody.value = snapshot.promptBody || buildPrompt(snapshot)
       await renderActiveDoc()
@@ -137,7 +143,7 @@ export const useShipStore = defineStore('ship', () => {
   }
 
   async function renderActiveDoc(): Promise<void> {
-    activeHtml.value = activeDoc.value ? await renderMarkdown(activeDoc.value.content) : ''
+    activeHtml.value = activeDoc.value ? await renderMarkdown(contentForPreview(activeDoc.value)) : ''
   }
 
   return {
@@ -208,110 +214,24 @@ async function readSnapshot(projectId: string) {
   }
 }
 
-function buildFallbackDocs(snapshot: Awaited<ReturnType<typeof readSnapshot>>): ShipDoc[] {
-  const contract = buildContractMarkdown(snapshot)
+async function generateMissingDocs(projectId: string): Promise<ShipDoc[]> {
+  const [contract, graph, acceptance] = await Promise.all([
+    generateContractDoc({ projectId }),
+    generateGraphDoc({ projectId }),
+    generateAcceptanceDoc({ projectId }),
+  ])
   return [
-    {
-      kind: 'contract',
-      filename: 'implementation-contract.md',
-      content: contract,
-      meta: { words: contract.length, sections: 7 },
-    },
-    {
-      kind: 'graph',
-      filename: 'graph-document.json',
-      content: `# graph-document.json\n\n\`\`\`json\n${JSON.stringify(
-        {
-          schema: 'v2',
-          project: snapshot.project,
-          requirements: snapshot.requirements,
-          structure: { nodes: snapshot.structureNodes, edges: snapshot.structureEdges },
-          storyboard: { nodes: snapshot.pageNodes, edges: snapshot.flowEdges },
-        },
-        null,
-        2,
-      )}\n\`\`\`\n`,
-      meta: { schema: 'v2' },
-    },
-    {
-      kind: 'acceptance',
-      filename: 'acceptance-checklist.md',
-      content: buildAcceptanceMarkdown(snapshot),
-      meta: { items: snapshot.acceptanceItems.length },
-    },
+    toShipDoc(contract.row as unknown as Record<string, unknown>),
+    toShipDoc(graph.row as unknown as Record<string, unknown>),
+    toShipDoc(acceptance.row as unknown as Record<string, unknown>),
   ]
 }
 
-function buildContractMarkdown(snapshot: Awaited<ReturnType<typeof readSnapshot>>): string {
-  const projectGoal = String(snapshot.project.goal ?? '降低 24h 内取消订单的占比')
-  const requirements = snapshot.requirements
-  const tableNodes = snapshot.structureNodes.filter((node) => node.kind === 'table')
-  const services = snapshot.structureNodes.filter((node) => node.kind === 'service' || node.kind === 'api')
-  const rules = snapshot.structureNodes.filter((node) => node.kind === 'rule')
-  return `# 取消策略 v2 — 实现合同
-
-本文件由 Atlas 从 6 阶段确认的图自动生成。<strong style="color: var(--ink-1)">不要</strong> 手工修改 — 在 Atlas 内修改决策、结构或动线后会自动重渲。
-
-<div class="pill-row"><span class="pill iris"><span class="dot"></span>04 已锁定</span><span class="pill">${snapshot.pageNodes.length} cards traced</span><span class="pill">3 weeks scope</span></div>
-
-<h2 id="goal" data-no="01">目标与成功标准</h2>
-
-${projectGoal}，聚焦周末晚高峰的"冲动下单又反悔"场景。仅动后端策略 + 确认弹窗，不重写订单详情页。
-
-- 24h 内取消率三周内 \`-25%\`
-- 真实有事用户投诉率不上升
-- 三周内灰度上线
-
-<h2 id="scope" data-no="02">范围与非范围</h2>
-
-### IN-SCOPE
-
-- 1h 内取消引入分级惩罚
-- 首次取消不惩罚
-- VIP 保留无门槛取消
-- 灰度先放给非 VIP / 非新用户
-
-### OUT-OF-SCOPE
-
-- 订单详情页不重写
-- 退款流程不动
-- 所有取消场景全覆盖
-
-<h2 id="requirements" data-no="03">需求锚点矩阵</h2>
-
-| 需求合同 | 后端结构 | 前端动线 |
-|---|---|---|
-${requirements.map((req) => `| \`${req.id}\` | 已绑定结构对象 | 已绑定页面动线 |`).join('\n')}
-
-<h2 id="data" data-no="04">数据模型</h2>
-
-\`\`\`sql
-${tableNodes.map((node) => `${node.title}\n  -- ${String(node.description ?? '待补充')}`).join('\n\n') || 'orders\n  + cancel_at datetime\n  + cancel_fee decimal'}
-\`\`\`
-
-<div class="live-edit">
-<h2 id="api" data-no="05">服务与接口</h2>
-
-| 对象 | 类型 | 说明 |
-|---|---|---|
-${services.map((node) => `| \`${node.title}\` | ${node.kind} | ${String(node.description ?? '')} |`).join('\n')}
-</div>
-
-<h2 id="rules" data-no="06">规则</h2>
-
-${rules.map((node) => `- **${node.title}**：${String(node.description ?? '规则说明待补。')}`).join('\n') || '- **FeeRule**：分级惩罚、VIP 豁免、首次免罚。'}
-
-<h2 id="flow" data-no="07">前端动线（${snapshot.pageNodes.length} cards）</h2>
-
-详见 \`storyboard.json\`。验收时按页面动线走一遍，并检查每个 frame 是否仍绑定到对应 \`REQ\`。
-`
-}
-
-function buildAcceptanceMarkdown(snapshot: Awaited<ReturnType<typeof readSnapshot>>): string {
-  const items = snapshot.acceptanceItems.length
-    ? snapshot.acceptanceItems.map((item) => String(item.text))
-    : snapshot.requirements.map((req) => `验证 ${String(req.title)} 的前后端链路`)
-  return `# acceptance-checklist.md\n\n${items.map((item) => `- [ ] ${item}`).join('\n')}\n`
+function contentForPreview(doc: ShipDoc): string {
+  if (doc.kind === 'graph') {
+    return `# graph-document.json\n\n\`\`\`json\n${doc.content}\n\`\`\`\n`
+  }
+  return doc.content
 }
 
 function buildPreflight(snapshot: Awaited<ReturnType<typeof readSnapshot>>): PreflightItem[] {
