@@ -7,6 +7,8 @@ import type {
   LLMStreamStartInput,
   LLMStreamStartResponse,
 } from './types/llm'
+import type { ApplyOpsInput, ApplyOpsResponse } from './types/lui'
+import type { PromptRenderInput, PromptRenderOutput, PromptTemplateMeta } from './types/prompt'
 import type {
   DataGetInput,
   DataListInput,
@@ -34,6 +36,13 @@ export interface AtlasPreloadApi {
     streamStart: (input: LLMStreamStartInput) => Promise<LLMStreamStartResponse>
     cancel: (input: LLMCancelInput) => Promise<LLMCancelResponse>
     onChunk: (requestId: string, listener: (payload: LLMStreamChunkPayload) => void) => () => void
+  }
+  ops: {
+    apply: (input: ApplyOpsInput) => Promise<ApplyOpsResponse>
+  }
+  prompt: {
+    list: () => Promise<PromptTemplateMeta[]>
+    render: (input: PromptRenderInput) => Promise<PromptRenderOutput>
   }
   project: {
     list: () => Promise<ProjectRow[]>

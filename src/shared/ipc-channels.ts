@@ -53,6 +53,10 @@ export const IPC_CHANNELS = {
     streamEnd: 'llm:stream-end',
     cancel: 'llm:cancel',
   },
+  prompt: {
+    list: 'prompt:list',
+    render: 'prompt:render',
+  },
   config: {
     get: 'config:get',
     set: 'config:set',

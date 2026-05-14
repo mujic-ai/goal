@@ -149,6 +149,48 @@ export class TableRepository {
     return saved
   }
 
+  update(key: RowKey, patch: RowData): RowData {
+    const patchKeys = Object.keys(patch)
+    if (patchKeys.length === 0) {
+      throw new Error(`Cannot update ${this.config.table} with an empty patch`)
+    }
+    for (const patchKey of patchKeys) {
+      this.assertColumn(patchKey)
+      if (this.primaryKey.includes(patchKey)) {
+        throw new Error(`Cannot update primary key ${patchKey} on ${this.config.table}`)
+      }
+    }
+
+    const { clauses, params } = this.keyWhere(key)
+    const setParts = patchKeys.map((patchKey) => `${quoteIdent(patchKey)} = @patch_${patchKey}`)
+    if (this.columns.has('updated_at') && !patchKeys.includes('updated_at')) {
+      setParts.push('updated_at = @patch_updated_at')
+      patch.updated_at = new Date().toISOString()
+      patchKeys.push('updated_at')
+    }
+
+    const patchParams = Object.fromEntries(
+      patchKeys.map((patchKey) => [`patch_${patchKey}`, patch[patchKey]]),
+    )
+    const result = this.sqlite
+      .prepare(
+        `update ${quoteIdent(this.config.table)}
+         set ${setParts.join(', ')}
+         where ${clauses}`,
+      )
+      .run({ ...params, ...patchParams })
+
+    if (result.changes === 0) {
+      throw new Error(`No row updated in ${this.config.table}`)
+    }
+
+    const saved = this.get(key)
+    if (!saved) {
+      throw new Error(`Failed to read updated row from ${this.config.table}`)
+    }
+    return saved
+  }
+
   softDelete(key: RowKey): boolean {
     const { clauses, params } = this.keyWhere(key)
     const result = this.config.hasDeletedAt

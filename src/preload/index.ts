@@ -29,6 +29,13 @@ const atlasApi: AtlasPreloadApi = {
       return () => ipcRenderer.removeListener(IPC_CHANNELS.llm.streamChunk, handler)
     },
   },
+  ops: {
+    apply: (input) => ipcRenderer.invoke(IPC_CHANNELS.ops.apply, input),
+  },
+  prompt: {
+    list: () => ipcRenderer.invoke(IPC_CHANNELS.prompt.list),
+    render: (input) => ipcRenderer.invoke(IPC_CHANNELS.prompt.render, input),
+  },
   project: {
     list: () => ipcRenderer.invoke(IPC_CHANNELS.project.list),
     create: (input) => ipcRenderer.invoke(IPC_CHANNELS.project.create, input),

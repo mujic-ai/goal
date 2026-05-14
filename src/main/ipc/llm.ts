@@ -3,6 +3,7 @@ import { IPC_CHANNELS } from '../../shared/ipc-channels'
 import type { LLMRequest, LLMStreamStartInput } from '../../shared/types/llm'
 import { createId } from '../id'
 import { getActiveProvider, getProvider, listProviderInfo } from '../llm'
+import { renderPromptTemplate } from '../prompt'
 import { registerIpcHandler } from './register'
 
 const controllers = new Map<string, AbortController>()
@@ -99,10 +100,19 @@ export function registerLlmHandlers(): void {
 function toRequest(input: LLMStreamStartInput): LLMRequest {
   const template = input.template ?? input.metadata?.template ?? '_test'
   const vars = input.vars ?? input.metadata?.vars ?? {}
+  const rendered =
+    input.userPrompt || template === '_test'
+      ? null
+      : renderPromptTemplate({
+          template,
+          vars,
+          stage: input.metadata?.stage,
+        })
+
   return {
     requestId: input.requestId ?? createId('L'),
-    systemPrompt: input.systemPrompt,
-    userPrompt: input.userPrompt ?? fallbackPrompt(template, vars),
+    systemPrompt: input.systemPrompt ?? rendered?.systemPrompt,
+    userPrompt: input.userPrompt ?? rendered?.userPrompt ?? fallbackPrompt(template, vars),
     context: input.context,
     schema: input.schema,
     modelOptions: input.modelOptions,
