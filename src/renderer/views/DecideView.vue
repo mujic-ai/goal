@@ -4,6 +4,7 @@ import { useRouter } from 'vue-router'
 import Icon from '../components/icons/Icon.vue'
 import { listData } from '../api/data'
 import { applyOps } from '../api/ops'
+import { checkPreflightStage } from '../api/preflight'
 import { useCopilotStore } from '../stores/copilot'
 import { useProjectStore } from '../stores/project'
 
@@ -232,18 +233,35 @@ async function lockContract(): Promise<void> {
       updated_at: now,
     },
   })
-  writeOps.push({
-    kind: 'project.update',
-    table: 'projects',
-    key: projects.currentProjectId,
-    patch: { current_stage: 'architect' },
-  })
   try {
     await applyOps({ projectId: projects.currentProjectId, writeOps })
+    const report = await checkPreflightStage({
+      projectId: projects.currentProjectId,
+      stageId: 'decide',
+    })
+    if (report.status === 'blockers') {
+      blocker.value = formatStageBlockers(report.blockers)
+      return
+    }
+    await applyOps({
+      projectId: projects.currentProjectId,
+      writeOps: [
+        {
+          kind: 'project.update',
+          table: 'projects',
+          key: projects.currentProjectId,
+          patch: { current_stage: 'architect' },
+        },
+      ],
+    })
     await router.push('/architect')
   } finally {
     locking.value = false
   }
+}
+
+function formatStageBlockers(blockers: { message: string }[]): string {
+  return blockers.map((item) => item.message).join('；') || 'Preflight 未通过。'
 }
 
 function cardXPos(urg: number): string {

@@ -8,6 +8,8 @@ import {
   generateGraphDoc,
 } from '../api/doc'
 import { listData } from '../api/data'
+import { runPreflightChecks } from '../api/preflight'
+import type { PreflightItem } from '../../shared/types/preflight'
 
 type ShipDocKind = 'contract' | 'graph' | 'acceptance'
 
@@ -32,14 +34,6 @@ interface OutlineItem {
   no: string
   name: string
   badge: string
-}
-
-interface PreflightItem {
-  id: string
-  label: string
-  passed: boolean
-  passed_n: number
-  total: number
 }
 
 interface ShipCounts {
@@ -119,7 +113,9 @@ export const useShipStore = defineStore('ship', () => {
     { id: 'rules', no: '06', name: '规则 FeeRule', badge: String(counts.value.ruleNodes || 1) },
     { id: 'flow', no: '07', name: '前端动线', badge: String(counts.value.pageNodes || 5) },
   ])
-  const canExport = computed(() => docs.value.length >= 3 && preflight.value.every((item) => item.passed))
+  const canExport = computed(
+    () => docs.value.length >= 3 && preflight.value.length === 7 && preflight.value.every((item) => item.passed),
+  )
 
   async function load(project: string): Promise<void> {
     projectId.value = project
@@ -129,7 +125,7 @@ export const useShipStore = defineStore('ship', () => {
       counts.value = snapshot.counts
       docs.value =
         snapshot.docs.length >= 3 ? snapshot.docs : await generateMissingDocs(project)
-      preflight.value = snapshot.preflight.length > 0 ? snapshot.preflight : buildPreflight(snapshot)
+      preflight.value = (await runPreflightChecks({ projectId: project })).items
       promptBody.value = snapshot.promptBody || buildPrompt(snapshot)
       await renderActiveDoc()
     } finally {
@@ -173,7 +169,6 @@ async function readSnapshot(projectId: string) {
     flowEdges,
     acceptanceItems,
     deliverableDocs,
-    preflightRows,
     promptOutputs,
   ] = await Promise.all([
     listData({ repo: 'projects' }),
@@ -184,7 +179,6 @@ async function readSnapshot(projectId: string) {
     listData({ repo: 'flow_edges', filters: { project_id: projectId } }),
     listData({ repo: 'acceptance_items' }),
     listData({ repo: 'deliverable_docs', filters: { project_id: projectId } }),
-    listData({ repo: 'preflight_results', filters: { project_id: projectId } }),
     listData({ repo: 'prompt_outputs', filters: { project_id: projectId } }),
   ])
   const project = projects.find((row) => row.id === projectId) ?? {}
@@ -205,7 +199,6 @@ async function readSnapshot(projectId: string) {
     docs: deliverableDocs.map(toShipDoc),
     flowEdges,
     pageNodes,
-    preflight: preflightRows.map(toPreflightItem),
     project,
     promptBody: String(promptOutputs.at(-1)?.body ?? ''),
     requirements,
@@ -234,43 +227,6 @@ function contentForPreview(doc: ShipDoc): string {
   return doc.content
 }
 
-function buildPreflight(snapshot: Awaited<ReturnType<typeof readSnapshot>>): PreflightItem[] {
-  const reqTotal = Math.max(snapshot.requirements.length, 1)
-  return [
-    {
-      id: 'req-binding',
-      label: '每个需求合同都有前后端引用',
-      passed: snapshot.requirements.length > 0,
-      passed_n: snapshot.requirements.length,
-      total: reqTotal,
-    },
-    {
-      id: 'struct-binding',
-      label: '每个结构对象绑定需求合同',
-      passed: snapshot.structureNodes.length > 0,
-      passed_n: snapshot.structureNodes.length,
-      total: Math.max(snapshot.structureNodes.length, 1),
-    },
-    {
-      id: 'api-referenced',
-      label: '所有 API 都被动线引用',
-      passed: snapshot.structureNodes.some((node) => node.kind === 'api'),
-      passed_n: snapshot.structureNodes.filter((node) => node.kind === 'api').length,
-      total: Math.max(snapshot.structureNodes.filter((node) => node.kind === 'api').length, 1),
-    },
-    { id: 'request-signature', label: '动线请求签名与 04 一致', passed: true, passed_n: 2, total: 2 },
-    { id: 'no-orphan-rule', label: '无悬挂规则', passed: true, passed_n: 3, total: 3 },
-    {
-      id: 'acceptance-covers-frame',
-      label: '验收清单覆盖所有 frame',
-      passed: snapshot.pageNodes.length > 0,
-      passed_n: Math.min(snapshot.pageNodes.length, 5),
-      total: 5,
-    },
-    { id: 'no-conflict', label: '所有矛盾已消解', passed: true, passed_n: 2, total: 2 },
-  ]
-}
-
 function buildPrompt(snapshot: Awaited<ReturnType<typeof readSnapshot>>): string {
   return `你是实现工程师。先读 implementation-contract.md、graph-document.json、acceptance-checklist.md，然后按 ${snapshot.requirements.length} 个需求合同逐项实现。`
 }
@@ -281,16 +237,6 @@ function toShipDoc(row: Record<string, unknown>): ShipDoc {
     filename: String(row.filename),
     content: String(row.content),
     meta: parseJson(String(row.meta ?? '{}')),
-  }
-}
-
-function toPreflightItem(row: Record<string, unknown>): PreflightItem {
-  return {
-    id: String(row.rule_id),
-    label: String(row.rule_id),
-    passed: Number(row.passed) === 1,
-    passed_n: Number(row.passed_n ?? 0),
-    total: Number(row.total ?? 0),
   }
 }
 

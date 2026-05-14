@@ -4,6 +4,7 @@ import { VueFlow } from '@vue-flow/core'
 import { computed, onMounted, watch, type Component } from 'vue'
 import { useRouter } from 'vue-router'
 import { applyOps } from '../api/ops'
+import { checkPreflightStage } from '../api/preflight'
 import Icon from '../components/icons/Icon.vue'
 import { MINI_UI_COMPONENTS } from '../components/storyboard'
 import { useCopilotStore } from '../stores/copilot'
@@ -219,6 +220,29 @@ async function advance(): Promise<void> {
     })
     return
   }
+  const report = await checkPreflightStage({
+    projectId: projects.currentProjectId,
+    stageId: 'storyboard',
+  })
+  if (report.status === 'blockers') {
+    graph.setBlocker(formatStageBlockers(report.blockers))
+    copilot.addAiMessage({
+      id: `storyboard-preflight-${Date.now()}`,
+      stage: 'storyboard',
+      body: `进入 06 前校验未通过：${formatStageBlockers(report.blockers)}`,
+      suggestions: [
+        {
+          id: 'storyboard-preflight-blocker',
+          title: '动线推进条件不足',
+          tag: 'PREFLIGHT',
+          body: formatStageBlockers(report.blockers),
+          acceptLabel: '定位问题',
+          ignoreLabel: '稍后处理',
+        },
+      ],
+    })
+    return
+  }
   await applyOps({
     projectId: projects.currentProjectId,
     writeOps: [
@@ -231,6 +255,10 @@ async function advance(): Promise<void> {
     ],
   })
   await router.push('/ship')
+}
+
+function formatStageBlockers(blockers: { message: string }[]): string {
+  return blockers.map((item) => item.message).join('；') || 'Preflight 未通过。'
 }
 
 function miniComponent(kind: string): Component | null {

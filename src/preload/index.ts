@@ -45,6 +45,10 @@ const atlasApi: AtlasPreloadApi = {
     generateGraph: (input) => ipcRenderer.invoke(IPC_CHANNELS.doc.generateGraph, input),
     generateAcceptance: (input) => ipcRenderer.invoke(IPC_CHANNELS.doc.generateAcceptance, input),
   },
+  preflight: {
+    run: (input) => ipcRenderer.invoke(IPC_CHANNELS.preflight.run, input),
+    checkStage: (input) => ipcRenderer.invoke(IPC_CHANNELS.preflight.checkStage, input),
+  },
   llm: {
     info: () => ipcRenderer.invoke(IPC_CHANNELS.llm.info),
     streamStart: (input) => ipcRenderer.invoke(IPC_CHANNELS.llm.streamStart, input),

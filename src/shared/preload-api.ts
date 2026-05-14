@@ -43,6 +43,12 @@ import type {
   GenerateDocInput,
   GenerateGraphOutput,
 } from './types/doc'
+import type {
+  PreflightReport,
+  PreflightRunInput,
+  PreflightStageCheckInput,
+  PreflightStageCheckReport,
+} from './types/preflight'
 import type { ApplyOpsInput, ApplyOpsResponse } from './types/lui'
 import type { PromptRenderInput, PromptRenderOutput, PromptTemplateMeta } from './types/prompt'
 import type {
@@ -96,6 +102,10 @@ export interface AtlasPreloadApi {
     generateContract: (input: GenerateDocInput) => Promise<GenerateContractOutput>
     generateGraph: (input: GenerateDocInput) => Promise<GenerateGraphOutput>
     generateAcceptance: (input: GenerateDocInput) => Promise<GenerateAcceptanceOutput>
+  }
+  preflight: {
+    run: (input: PreflightRunInput) => Promise<PreflightReport>
+    checkStage: (input: PreflightStageCheckInput) => Promise<PreflightStageCheckReport>
   }
   llm: {
     info: () => Promise<LLMProviderInfo[]>

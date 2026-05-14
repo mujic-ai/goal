@@ -4,6 +4,7 @@ import { VueFlow } from '@vue-flow/core'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { applyOps } from '../api/ops'
+import { checkPreflightStage } from '../api/preflight'
 import Icon from '../components/icons/Icon.vue'
 import {
   STRUCTURE_NODE_KINDS,
@@ -189,6 +190,29 @@ async function advance(): Promise<void> {
     })
     return
   }
+  const report = await checkPreflightStage({
+    projectId: projects.currentProjectId,
+    stageId: 'architect',
+  })
+  if (report.status === 'blockers') {
+    graph.setBlocker(formatStageBlockers(report.blockers))
+    copilot.addAiMessage({
+      id: `architect-preflight-${Date.now()}`,
+      stage: 'architect',
+      body: `进入 05 前校验未通过：${formatStageBlockers(report.blockers)}`,
+      suggestions: [
+        {
+          id: 'architect-preflight-blocker',
+          title: '结构推进条件不足',
+          tag: 'PREFLIGHT',
+          body: formatStageBlockers(report.blockers),
+          acceptLabel: '定位问题',
+          ignoreLabel: '稍后处理',
+        },
+      ],
+    })
+    return
+  }
   await applyOps({
     projectId: projects.currentProjectId,
     writeOps: [
@@ -201,6 +225,10 @@ async function advance(): Promise<void> {
     ],
   })
   await router.push('/storyboard')
+}
+
+function formatStageBlockers(blockers: { message: string }[]): string {
+  return blockers.map((item) => item.message).join('；') || 'Preflight 未通过。'
 }
 
 function startDrag(event: PointerEvent, node: StructureNodeVm): void {
