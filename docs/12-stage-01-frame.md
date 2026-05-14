@@ -1,6 +1,9 @@
 # 12 · 阶段 01 · 立目标 + 01b 立案复核
 
-> 视觉源：`express-yourself-html/src/screens/frame.jsx` + `styles/screens/frame.css`。
+> **原型对应文件**（实现时样式与交互必须 1:1 对齐，详见根目录 [`AGENTS.md`](../AGENTS.md)）：
+> - 结构：`express-yourself-html/src/screens/frame.jsx`（含 `FrameScreen` / `FrameCopilot` / `FrameFocus` 三个组件）
+> - 样式：`express-yourself-html/styles/screens/frame.css`
+>
 > 路由：`/frame` `<FrameView>` + `/frame/focus` `<FrameFocusView>`。
 > 关联表：`briefs`、`anchors`。
 

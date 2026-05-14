@@ -1,6 +1,9 @@
 # 17 · 阶段 06 · 交付（Ship / Handoff）
 
-> 视觉源：`screens/ship.jsx` + `styles/screens/ship.css`。
+> **原型对应文件**（实现时样式与交互必须 1:1 对齐，详见根目录 [`AGENTS.md`](../AGENTS.md)）：
+> - 结构：`express-yourself-html/src/screens/ship.jsx`
+> - 样式：`express-yourself-html/styles/screens/ship.css`
+>
 > 路由：`/ship`。视图：`renderer/views/ShipView.vue`。
 > 关联表：`deliverable_docs`、`preflight_results`、`prompt_outputs`。
 

@@ -1,6 +1,9 @@
 # 01 · 技术架构
 
 > 配套阅读：[00-prd.md](./00-prd.md)、[02-data-model.md](./02-data-model.md)、[03-llm-spi.md](./03-llm-spi.md)
+>
+> **原型对应文件**：本文档不直接对齐单一原型文件；但**所有渲染层（`src/renderer/`）的实现仍受根目录 [`AGENTS.md §2`](../AGENTS.md) 的视觉铁律约束**——即所有 UI 组件必须 1:1 对齐 `express-yourself-html/` 中对应模块的样式与交互。
+> 主进程（`src/main/`）与 IPC 层不涉及视觉。
 
 ---
 

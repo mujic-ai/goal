@@ -2,6 +2,9 @@
 
 > 本文档定义"我们要做什么"。技术怎么做请看 [01-architecture.md](./01-architecture.md)。
 > 视觉细节以 `_appendix-original-spec.md` + 各阶段模块文档为准。
+>
+> **原型对应文件**：本 PRD 覆盖范围 = 全部 10 画板。逐屏对应文件清单见根目录 [`AGENTS.md §3`](../AGENTS.md)。
+> 实现时**所有 UI 必须 1:1 对齐 `express-yourself-html/`**，差异容忍 ≤ 2px（详见 §5.2）。
 
 ---
 

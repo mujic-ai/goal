@@ -1,6 +1,19 @@
 # 04 · 提示词模板与 LUI 设计
 
 > 配套阅读：[03-llm-spi.md](./03-llm-spi.md)。本文档定义"AI 副驾的嘴里说什么、UI 怎么解析"。
+>
+> **原型对应文件**：每个阶段的 Copilot 行为（默认消息、建议卡 tag、quickRow、selection badge 等）的视觉来源是各 jsx 文件中的 `XxxCopilot` 组件——
+> - `OverviewCopilot` ← `express-yourself-html/src/screens/overview.jsx`
+> - `FrameCopilot` ← `express-yourself-html/src/screens/frame.jsx`
+> - `BrainstormCopilot` / `GeneratedOutputCopilot` ← `express-yourself-html/src/screens/brainstorm.jsx`
+> - `RequirementDetailCopilot` ← `express-yourself-html/src/screens/requirement-detail.jsx`
+> - `DecideCopilot` ← `express-yourself-html/src/screens/decide.jsx`
+> - `ArchitectCopilot` ← `express-yourself-html/src/screens/architect.jsx`
+> - `StoryboardCopilot` ← `express-yourself-html/src/screens/storyboard.jsx`
+> - `ShipCopilot` ← `express-yourself-html/src/screens/ship.jsx`
+> - 通用 Copilot 框架 ← `express-yourself-html/src/shell.jsx`
+>
+> 模板的输出 schema 必须能驱动这些组件渲染出**与原型完全一致**的建议卡。
 
 ---
 

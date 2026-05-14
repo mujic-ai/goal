@@ -1,6 +1,9 @@
 # 15 · 阶段 04 · 画结构（Architect）
 
-> 视觉源：`screens/architect.jsx` + `styles/screens/architect.css`。
+> **原型对应文件**（实现时样式与交互必须 1:1 对齐，详见根目录 [`AGENTS.md`](../AGENTS.md)）：
+> - 结构：`express-yourself-html/src/screens/architect.jsx`
+> - 样式：`express-yourself-html/styles/screens/architect.css`
+>
 > 路由：`/architect`。视图：`renderer/views/ArchitectView.vue`。
 > 关联表：`structure_nodes`、`structure_edges`、`structure_req_bindings`。
 

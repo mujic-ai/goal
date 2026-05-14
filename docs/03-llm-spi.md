@@ -2,6 +2,8 @@
 
 > 目标：**业务层只面向接口**，Codex CLI 和 Claude Code 等只是该接口的不同实现。
 > 配套阅读：[04-prompt-templates.md](./04-prompt-templates.md)、[01-architecture.md §4](./01-architecture.md)。
+>
+> **原型对应文件**：本文档不涉及视觉。但 LLM 输出经 LUI 渲染时仍受根目录 [`AGENTS.md §2`](../AGENTS.md) 视觉铁律约束——建议卡 `tag` 必须与 `express-yourself-html/src/screens/*.jsx` 中 `ai-suggestion` 出现的 tag 命名/配色完全一致。
 
 ---
 

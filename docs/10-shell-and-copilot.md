@@ -1,6 +1,10 @@
 # 10 · Shell 框架 + AI Copilot 通用设计
 
-> 视觉源：`express-yourself-html/src/shell.jsx` + `styles/app.css` + `styles/tokens.css`。
+> **原型对应文件**（实现时样式与交互必须 1:1 对齐，详见根目录 [`AGENTS.md`](../AGENTS.md)）：
+> - 结构：`express-yourself-html/src/shell.jsx`
+> - 全局样式：`express-yourself-html/styles/app.css`
+> - 设计令牌：`express-yourself-html/styles/tokens.css`
+>
 > 阶段间共用，每个画板都被 `<Shell>` 包裹。
 
 ---

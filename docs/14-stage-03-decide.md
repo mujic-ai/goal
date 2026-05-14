@@ -1,6 +1,9 @@
 # 14 · 阶段 03 · 评审锁定
 
-> 视觉源：`screens/decide.jsx` + `styles/screens/decide.css`。
+> **原型对应文件**（实现时样式与交互必须 1:1 对齐，详见根目录 [`AGENTS.md`](../AGENTS.md)）：
+> - 结构：`express-yourself-html/src/screens/decide.jsx`
+> - 样式：`express-yourself-html/styles/screens/decide.css`
+>
 > 路由：`/decide`。视图：`renderer/views/DecideView.vue`。
 > 关联表：`requirements`、`req_sources`、`decisions`。
 

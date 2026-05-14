@@ -1,6 +1,9 @@
 # 11 · 阶段 00 · 全景图（Overview / Constellation）
 
-> 视觉源：`express-yourself-html/src/screens/overview.jsx` + `styles/screens/overview.css`。
+> **原型对应文件**（实现时样式与交互必须 1:1 对齐，详见根目录 [`AGENTS.md`](../AGENTS.md)）：
+> - 结构：`express-yourself-html/src/screens/overview.jsx`
+> - 样式：`express-yourself-html/styles/screens/overview.css`
+>
 > 路由：`/overview`。视图：`renderer/views/OverviewView.vue`。
 
 ---

@@ -1,6 +1,9 @@
 # 16 · 阶段 05 · 串动线（Storyboard）
 
-> 视觉源：`screens/storyboard.jsx` + `styles/screens/storyboard.css`。
+> **原型对应文件**（实现时样式与交互必须 1:1 对齐，详见根目录 [`AGENTS.md`](../AGENTS.md)）：
+> - 结构：`express-yourself-html/src/screens/storyboard.jsx`（含 5 个 mini UI 子组件 `MiniOrderDetail` / `MiniCancelRule` / `MiniSubmitting` / `MiniSuccess` / `MiniBlocked`）
+> - 样式：`express-yourself-html/styles/screens/storyboard.css`
+>
 > 路由：`/storyboard`。视图：`renderer/views/StoryboardView.vue`。
 > 关联表：`page_nodes`、`flow_edges`、`page_req_bindings`。
 

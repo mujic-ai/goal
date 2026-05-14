@@ -1,6 +1,11 @@
 # 13 · 阶段 02 · 归纳工作台 + 02b 生成结果 + 02c 写需求
 
-> 视觉源：`screens/brainstorm.jsx` + `screens/requirement-detail.jsx` + `styles/screens/brainstorm.css` + `styles/screens/requirement-detail.css`。
+> **原型对应文件**（实现时样式与交互必须 1:1 对齐，详见根目录 [`AGENTS.md`](../AGENTS.md)）：
+> - 02 / 02b 结构：`express-yourself-html/src/screens/brainstorm.jsx`（含 `BrainstormScreen` / `GeneratedOutputScreen` / 各自 Copilot）
+> - 02c 结构：`express-yourself-html/src/screens/requirement-detail.jsx`
+> - 02 / 02b 样式：`express-yourself-html/styles/screens/brainstorm.css`
+> - 02c 样式：`express-yourself-html/styles/screens/requirement-detail.css`
+>
 > 路由：`/brainstorm` / `/generated` / `/requirement/:draftId`。
 > 关联表：`nodes`、`edges`、`requirement_drafts`、`acceptance_items`、`attachments`。
 

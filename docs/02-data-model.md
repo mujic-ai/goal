@@ -2,6 +2,17 @@
 
 > 与 [00-prd.md §7](./00-prd.md) 数据对象层级配套；接口契约见 [01-architecture.md §4](./01-architecture.md)。
 > 数据库通过 **better-sqlite3** + **kysely** 访问，迁移文件版本化。
+>
+> **原型对应文件**：本文档定义的实体来自原型各 jsx 文件中的常量数组（用作 seed）：
+> - `OKR_TREE` ← `express-yourself-html/src/screens/frame.jsx`
+> - `BS_COLUMNS` / `BS_NODE_DATA` / `BS_LINKS` / `BS_OUTPUTS` / `OUTPUT_TREE` / `GENERATED_REQUIREMENTS` ← `express-yourself-html/src/screens/brainstorm.jsx`
+> - `RD_SOURCE_GROUPS` / `RD_ATTACHMENTS` / `RD_ACCEPTANCE` ← `express-yourself-html/src/screens/requirement-detail.jsx`
+> - `DEMAND_DECISIONS` / `METHOD_TABS` / `SHARED_SOURCES` ← `express-yourself-html/src/screens/decide.jsx`
+> - `REQUIREMENT_ANCHORS` / `NODES` / `EDGES` ← `express-yourself-html/src/screens/architect.jsx`
+> - `FLOW_NODES` / `FLOW_EDGES` / `BUILDER_PAGES` / `REQUIREMENT_BINDINGS` / `STATE_ROWS` / `FLOW_CATALOG` ← `express-yourself-html/src/screens/storyboard.jsx`
+> - `STAGES` 字典 ← `express-yourself-html/src/shell.jsx`
+>
+> Seed 实现详见 §8。
 
 ---
 
