@@ -47,6 +47,7 @@ export const IPC_CHANNELS = {
     checkStage: 'preflight:check-stage',
   },
   llm: {
+    info: 'llm:info',
     streamStart: 'llm:stream-start',
     streamChunk: 'llm:stream-chunk',
     streamEnd: 'llm:stream-end',

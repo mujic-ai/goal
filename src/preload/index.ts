@@ -1,6 +1,7 @@
 import { contextBridge, ipcRenderer } from 'electron'
 import { IPC_CHANNELS } from '../shared/ipc-channels'
 import type { AtlasPreloadApi } from '../shared/preload-api'
+import type { LLMStreamChunkPayload } from '../shared/types/llm'
 
 const atlasApi: AtlasPreloadApi = {
   version: '0.1.0',
@@ -13,6 +14,20 @@ const atlasApi: AtlasPreloadApi = {
   },
   health: {
     ping: () => ipcRenderer.invoke(IPC_CHANNELS.health.ping),
+  },
+  llm: {
+    info: () => ipcRenderer.invoke(IPC_CHANNELS.llm.info),
+    streamStart: (input) => ipcRenderer.invoke(IPC_CHANNELS.llm.streamStart, input),
+    cancel: (input) => ipcRenderer.invoke(IPC_CHANNELS.llm.cancel, input),
+    onChunk: (requestId, listener) => {
+      const handler = (_event: Electron.IpcRendererEvent, payload: LLMStreamChunkPayload) => {
+        if (payload.requestId === requestId) {
+          listener(payload)
+        }
+      }
+      ipcRenderer.on(IPC_CHANNELS.llm.streamChunk, handler)
+      return () => ipcRenderer.removeListener(IPC_CHANNELS.llm.streamChunk, handler)
+    },
   },
   project: {
     list: () => ipcRenderer.invoke(IPC_CHANNELS.project.list),
