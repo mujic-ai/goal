@@ -1,8 +1,11 @@
 /// <reference types="vite/client" />
 
-interface Window {
-  atlas?: {
-    version: string
+import type { AtlasPreloadApi } from '../shared/preload-api'
+
+declare global {
+  interface Window {
+    atlas: AtlasPreloadApi
   }
 }
 
+export {}

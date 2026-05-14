@@ -1,11 +1,13 @@
 import { app, BrowserWindow } from 'electron'
 import { closeMainDatabase, initializeMainDatabase } from './db/bootstrap'
+import { registerIpcHandlers } from './ipc'
 import { createMainWindow } from './window'
 
 app.setName('Atlas Clarification Workbench')
 
 app.whenReady().then(() => {
   initializeMainDatabase(app.getPath('userData'))
+  registerIpcHandlers()
   createMainWindow()
 
   app.on('activate', () => {

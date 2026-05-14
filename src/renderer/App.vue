@@ -1,5 +1,18 @@
 <script setup lang="ts">
-const version = window.atlas?.version ?? 'dev'
+import { onMounted, ref } from 'vue'
+import { pingHealth } from './api/health'
+
+const version = window.atlas.version
+const healthStatus = ref('checking IPC...')
+
+onMounted(async () => {
+  try {
+    const health = await pingHealth()
+    healthStatus.value = `IPC ${health.ok ? 'ok' : 'failed'} · ${health.databasePath}`
+  } catch (error) {
+    healthStatus.value = error instanceof Error ? error.message : 'IPC health check failed'
+  }
+})
 </script>
 
 <template>
@@ -21,6 +34,9 @@ const version = window.atlas?.version ?? 'dev'
         </p>
         <p class="meta">
           v{{ version }} · 1440 × 920 desktop shell
+        </p>
+        <p class="health">
+          {{ healthStatus }}
         </p>
       </div>
     </section>
@@ -69,6 +85,17 @@ const version = window.atlas?.version ?? 'dev'
   font-size: 10px;
   letter-spacing: 0.1em;
   text-transform: uppercase;
+}
+
+.health {
+  max-width: 560px;
+  margin: 10px 0 0;
+  color: var(--ink-3);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 h1 {
