@@ -22,11 +22,11 @@ describe('renderer stores', () => {
   it('boots copilot context for a stage once', () => {
     const copilot = useCopilotStore()
 
-    copilot.boot('frame', '在 **立目标** · 提炼案由与边界', ['帮我润色'])
-    copilot.boot('frame', '在 **立目标** · 提炼案由与边界', ['帮我润色'])
+    copilot.boot('frame')
+    copilot.boot('frame')
 
     expect(copilot.contextLine).toBe('在 **立目标** · 提炼案由与边界')
-    expect(copilot.quickActions).toEqual(['帮我润色'])
+    expect(copilot.quickActions).toEqual(['帮我润色', '还缺什么没说', '我从 PRD 粘贴'])
     expect(copilot.messages).toHaveLength(1)
   })
 })

@@ -1,14 +1,13 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, watch } from 'vue'
 import { RouterView, useRoute } from 'vue-router'
-import { pingHealth } from './api/health'
 import { STAGE_NAV_ITEMS } from '../shared/stages'
 import type { StageId } from '../shared/types/stage'
+import { Copilot } from './components/copilot'
 import { Sidebar, Topbar, type TopbarAction } from './components/shell'
 import { useAutoSave } from './composables/useAutoSave'
 import { useShellStore } from './stores/shell'
 
-const healthStatus = ref('checking IPC...')
 const shell = useShellStore()
 const route = useRoute()
 const { autoSavedLabel } = useAutoSave()
@@ -26,15 +25,6 @@ watch(
   },
   { immediate: true },
 )
-
-onMounted(async () => {
-  try {
-    const health = await pingHealth()
-    healthStatus.value = `IPC ${health.ok ? 'ok' : 'failed'} · ${health.databasePath}`
-  } catch (error) {
-    healthStatus.value = error instanceof Error ? error.message : 'IPC health check failed'
-  }
-})
 
 const TOPBAR_BY_ROUTE: Record<
   string,
@@ -161,30 +151,6 @@ const TOPBAR_BY_ROUTE: Record<
       <RouterView />
     </main>
 
-    <aside class="copilot t08-copilot-placeholder">
-      <div class="copilot-head">
-        <div class="who">
-          <div class="avatar" />
-          <div>
-            <h3>Atlas · Copilot</h3>
-            <div class="meta">
-              T09 WILL ATTACH STREAMING
-            </div>
-          </div>
-        </div>
-      </div>
-      <div class="copilot-context">
-        <div class="pulse" />
-        <div class="ctx-text">
-          {{ healthStatus }}
-        </div>
-      </div>
-    </aside>
+    <Copilot :stage-id="shell.currentStage" />
   </div>
 </template>
-
-<style scoped>
-.t08-copilot-placeholder {
-  border-left: 1px solid var(--line-soft);
-}
-</style>
