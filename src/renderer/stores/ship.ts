@@ -8,8 +8,10 @@ import {
   generateGraphDoc,
 } from '../api/doc'
 import { listData } from '../api/data'
+import { exportHandoffZip } from '../api/export'
 import { runPreflightChecks } from '../api/preflight'
 import type { PreflightItem } from '../../shared/types/preflight'
+import type { ExportHandoffOutput } from '../../shared/types/export'
 
 type ShipDocKind = 'contract' | 'graph' | 'acceptance'
 
@@ -63,6 +65,7 @@ export const useShipStore = defineStore('ship', () => {
   const promptBody = ref('')
   const counts = ref<ShipCounts>(emptyCounts())
   const loading = ref(false)
+  const exporting = ref(false)
 
   const activeDoc = computed(
     () => docs.value.find((doc) => doc.kind === activeKind.value) ?? docs.value[0] ?? null,
@@ -142,6 +145,18 @@ export const useShipStore = defineStore('ship', () => {
     activeHtml.value = activeDoc.value ? await renderMarkdown(contentForPreview(activeDoc.value)) : ''
   }
 
+  async function exportZip(): Promise<ExportHandoffOutput> {
+    if (!projectId.value) {
+      throw new Error('Project is not loaded')
+    }
+    exporting.value = true
+    try {
+      return await exportHandoffZip({ projectId: projectId.value })
+    } finally {
+      exporting.value = false
+    }
+  }
+
   return {
     activeDoc,
     activeHtml,
@@ -149,6 +164,8 @@ export const useShipStore = defineStore('ship', () => {
     canExport,
     counts,
     docs,
+    exportZip,
+    exporting,
     load,
     loading,
     outline,

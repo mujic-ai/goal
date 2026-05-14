@@ -71,8 +71,17 @@ function pushRepoPlaceholder(): void {
   notify('推到 Repo 将在打包交付阶段接入。')
 }
 
-function downloadPlaceholder(): void {
-  notify(ship.canExport ? '下载包接口将在 T21/T22 后接入。' : 'Preflight 尚未全部通过。')
+async function downloadPackage(): Promise<void> {
+  if (!ship.canExport) {
+    notify('Preflight 尚未全部通过。')
+    return
+  }
+  try {
+    const result = await ship.exportZip()
+    notify(`已导出 ${result.filename} · ${result.entries.length} files · ${result.path}`)
+  } catch (error) {
+    notify(error instanceof Error ? error.message : String(error))
+  }
 }
 
 function scrollToSection(id: string): void {
@@ -237,8 +246,8 @@ function notify(body: string): void {
           <div class="btn-row">
             <button
               class="btn btn-sm primary"
-              :disabled="!ship.canExport"
-              @click="downloadPlaceholder"
+              :disabled="!ship.canExport || ship.exporting"
+              @click="downloadPackage"
             >
               <Icon
                 name="download"

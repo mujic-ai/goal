@@ -43,6 +43,7 @@ import type {
   GenerateDocInput,
   GenerateGraphOutput,
 } from './types/doc'
+import type { ExportHandoffInput, ExportHandoffOutput } from './types/export'
 import type {
   PreflightReport,
   PreflightRunInput,
@@ -105,6 +106,9 @@ export interface AtlasPreloadApi {
     generateContract: (input: GenerateDocInput) => Promise<GenerateContractOutput>
     generateGraph: (input: GenerateDocInput) => Promise<GenerateGraphOutput>
     generateAcceptance: (input: GenerateDocInput) => Promise<GenerateAcceptanceOutput>
+  }
+  export: {
+    handoff: (input: ExportHandoffInput) => Promise<ExportHandoffOutput>
   }
   preflight: {
     run: (input: PreflightRunInput) => Promise<PreflightReport>

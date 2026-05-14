@@ -48,6 +48,9 @@ export const IPC_CHANNELS = {
     generateGraph: 'doc:generate-graph',
     generateAcceptance: 'doc:generate-acceptance',
   },
+  export: {
+    handoff: 'export:handoff',
+  },
   preflight: {
     run: 'preflight:run',
     checkStage: 'preflight:check-stage',
