@@ -1,0 +1,60 @@
+import type { StageNavItem } from './types/stage'
+
+export const STAGE_NAV_ITEMS: StageNavItem[] = [
+  {
+    id: 'frame',
+    no: '01',
+    shortName: 'FRAME',
+    zhName: '立目标',
+    enName: 'Frame',
+    path: '/frame',
+  },
+  {
+    id: 'brainstorm',
+    no: '02',
+    shortName: 'INFER',
+    zhName: '归纳',
+    enName: 'Brainstorm',
+    path: '/brainstorm',
+  },
+  {
+    id: 'decide',
+    no: '03',
+    shortName: 'DECIDE',
+    zhName: '复核',
+    enName: 'Decide',
+    path: '/decide',
+  },
+  {
+    id: 'architect',
+    no: '04',
+    shortName: 'ARCH',
+    zhName: '画结构',
+    enName: 'Architect',
+    path: '/architect',
+  },
+  {
+    id: 'storyboard',
+    no: '05',
+    shortName: 'FLOW',
+    zhName: '画动线',
+    enName: 'Storyboard',
+    path: '/storyboard',
+  },
+  {
+    id: 'handoff',
+    no: '06',
+    shortName: 'SHIP',
+    zhName: '交付',
+    enName: 'Ship',
+    path: '/ship',
+  },
+  {
+    id: 'overview',
+    no: '00',
+    shortName: 'MAP',
+    zhName: '全景',
+    enName: 'Overview',
+    path: '/overview',
+  },
+]
