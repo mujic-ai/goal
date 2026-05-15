@@ -15,7 +15,11 @@ const { autoSavedLabel } = useAutoSave()
 const topbar = computed(() => TOPBAR_BY_ROUTE[String(route.name)] ?? TOPBAR_BY_ROUTE.overview)
 const projectName = computed(() => 'Reservation v2 — late-cancel policy')
 const hideCopilot = computed(() => route.name === 'frame-focus')
-const appGridTemplate = computed(() => (hideCopilot.value ? '256px minmax(0, 1fr) 0' : '256px 1fr 360px'))
+const appGridTemplate = computed(() => {
+  const left = shell.sidebarHidden ? '56px' : '256px'
+  const right = hideCopilot.value ? '0' : shell.copilotHidden ? '56px' : '360px'
+  return `${left} minmax(0, 1fr) ${right}`
+})
 
 watch(
   () => route.path,
@@ -156,8 +160,10 @@ const TOPBAR_BY_ROUTE: Record<
   >
     <Sidebar
       :active-stage="shell.currentStage"
+      :collapsed="shell.sidebarHidden"
       :project="projectName"
       :auto-saved-at="autoSavedLabel"
+      @toggle-collapse="shell.toggleSidebar"
     />
 
     <main class="main">
@@ -172,7 +178,9 @@ const TOPBAR_BY_ROUTE: Record<
 
     <Copilot
       v-if="!hideCopilot"
+      :collapsed="shell.copilotHidden"
       :stage-id="shell.currentStage"
+      @toggle-collapse="shell.toggleCopilot"
     />
   </div>
 </template>

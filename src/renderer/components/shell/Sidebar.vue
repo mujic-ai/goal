@@ -9,14 +9,19 @@ import Icon from '../icons/Icon.vue'
 const props = withDefaults(
   defineProps<{
     activeStage: StageId
+    collapsed?: boolean
     project?: string
     autoSavedAt?: string
   }>(),
   {
+    collapsed: false,
     project: 'Reservation v2 — late-cancel policy',
     autoSavedAt: '14:22',
   },
 )
+defineEmits<{
+  'toggle-collapse': []
+}>()
 
 type LinearStageItem = StageNavItem & { id: Exclude<StageId, 'overview'> }
 
@@ -33,12 +38,15 @@ function stageProgress(stage: LinearStageItem) {
 </script>
 
 <template>
-  <aside class="rail">
+  <aside
+    class="rail"
+    :class="{ collapsed }"
+  >
     <div class="rail-head">
       <div class="brand-mark">
         A
       </div>
-      <div>
+      <div class="brand-copy">
         <div class="brand-name">
           Atlas
         </div>
@@ -47,16 +55,24 @@ function stageProgress(stage: LinearStageItem) {
         </div>
       </div>
       <div class="rail-head-action">
-        <button class="btn btn-icon ghost rail-search">
+        <button
+          class="btn btn-icon ghost rail-toggle"
+          :title="collapsed ? '展开左侧栏' : '折叠左侧栏'"
+          @click="$emit('toggle-collapse')"
+        >
           <Icon
-            name="search"
+            name="chevL"
             :size="14"
+            :class="{ flip: collapsed }"
           />
         </button>
       </div>
     </div>
 
-    <div class="rail-project">
+    <div
+      v-if="!collapsed"
+      class="rail-project"
+    >
       <div class="lbl">
         Project
       </div>
@@ -123,8 +139,14 @@ function stageProgress(stage: LinearStageItem) {
         </div>
       </RouterLink>
 
-      <div class="rail-spacer" />
-      <div class="rail-section-head overview-head">
+      <div
+        v-if="!collapsed"
+        class="rail-spacer"
+      />
+      <div
+        v-if="!collapsed"
+        class="rail-section-head overview-head"
+      >
         <span class="kicker">Overview</span>
       </div>
 
@@ -156,7 +178,10 @@ function stageProgress(stage: LinearStageItem) {
       </RouterLink>
     </nav>
 
-    <div class="rail-foot">
+    <div
+      v-if="!collapsed"
+      class="rail-foot"
+    >
       <div class="lbl">
         Auto-saved · {{ autoSavedAt }}
       </div>
@@ -176,9 +201,13 @@ function stageProgress(stage: LinearStageItem) {
   margin-left: auto;
 }
 
-.rail-search {
+.rail-toggle {
   width: 28px;
   height: 28px;
+}
+
+.rail-toggle .flip {
+  transform: rotate(180deg);
 }
 
 .proj span:first-child {
@@ -225,5 +254,50 @@ function stageProgress(stage: LinearStageItem) {
 
 .owner-pill {
   margin-left: auto;
+}
+
+.rail.collapsed {
+  align-items: stretch;
+}
+
+.rail.collapsed .rail-head {
+  padding: 18px 12px 12px;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.rail.collapsed .brand-copy,
+.rail.collapsed .rail-section-head,
+.rail.collapsed .stage-meta,
+.rail.collapsed .stage-progress {
+  display: none;
+}
+
+.rail.collapsed .rail-head-action {
+  margin-left: 0;
+}
+
+.rail.collapsed .rail-stages {
+  padding: 10px 8px;
+  align-items: center;
+  gap: 8px;
+}
+
+.rail.collapsed .stage-item {
+  width: 40px;
+  height: 40px;
+  padding: 6px;
+  display: grid;
+  grid-template-columns: 1fr;
+  place-items: center;
+}
+
+.rail.collapsed .stage-item.active::before {
+  left: -8px;
+}
+
+.rail.collapsed .stage-node {
+  width: 28px;
+  height: 28px;
 }
 </style>

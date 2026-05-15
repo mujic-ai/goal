@@ -19,6 +19,14 @@ export const useShellStore = defineStore('shell', () => {
     lastSavedAt.value = date
   }
 
+  function toggleCopilot(): void {
+    copilotHidden.value = !copilotHidden.value
+  }
+
+  function toggleSidebar(): void {
+    sidebarHidden.value = !sidebarHidden.value
+  }
+
   return {
     copilotHidden,
     currentStage,
@@ -27,5 +35,7 @@ export const useShellStore = defineStore('shell', () => {
     setCurrentStage,
     sidebarHidden,
     stages,
+    toggleCopilot,
+    toggleSidebar,
   }
 })

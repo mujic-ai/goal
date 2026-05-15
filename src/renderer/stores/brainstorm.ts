@@ -30,9 +30,8 @@ export interface BrainstormNodeVm extends BrainstormNodeRow {
 
 export interface BrainstormEdgeVm extends BrainstormEdgeRow {
   fromBid: string
-  toBid: string
-  path: string
   toneClass: string
+  toBid: string
 }
 
 export const BS_COLUMNS: BrainstormColumn[] = [
@@ -69,12 +68,6 @@ export const useBrainstormStore = defineStore('brainstorm', () => {
     ng: nodes.value.filter((node) => node.kind === 'ng').length,
     demand: nodes.value.filter((node) => node.col === 'demand').length,
   }))
-  const outputCounts = computed(() => [
-    { id: 'O', label: '目标', value: String(counts.value.goal), hint: '2 个确认 · 1 个候选' },
-    { id: 'KR', label: 'KR', value: String(counts.value.kr + 2), hint: '均有来源信号' },
-    { id: 'NG', label: 'NG', value: String(counts.value.ng + 3), hint: '2 条硬边界' },
-    { id: 'REQ', label: '需求', value: String(counts.value.demand), hint: '1 条可写 PRD' },
-  ])
   const canAdvance = computed(() => counts.value.demand >= 1)
 
   async function load(project: string): Promise<void> {
@@ -111,9 +104,35 @@ export const useBrainstormStore = defineStore('brainstorm', () => {
     edges.value = graph.edges
   }
 
-  async function createNode(column: BrainstormColumn): Promise<void> {
+  async function updateNodeText(
+    node: BrainstormNodeVm,
+    patch: { title?: string; body?: string },
+  ): Promise<void> {
     if (!projectId.value) {
       return
+    }
+    const title = normalizeTitle(patch.title ?? node.title)
+    const graph = await upsertBrainstormNode({
+      projectId: projectId.value,
+      node: {
+        id: node.id,
+        col: node.col,
+        kind: node.kind,
+        state: node.state,
+        title,
+        body: patch.body ?? node.body,
+        pos_y: node.y,
+        height: node.height,
+        extra: node.extra,
+      },
+    })
+    nodes.value = graph.nodes
+    edges.value = graph.edges
+  }
+
+  async function createNode(column: BrainstormColumn): Promise<BrainstormNodeVm | null> {
+    if (!projectId.value) {
+      return null
     }
     const kind = defaultKindForColumn(column.id)
     const shortId = nextBusinessId(kind, nodes.value)
@@ -134,6 +153,8 @@ export const useBrainstormStore = defineStore('brainstorm', () => {
     })
     nodes.value = graph.nodes
     edges.value = graph.edges
+    const created = graph.nodes.find((node) => node.id === nowId)
+    return created ? toNodeVm(created) : null
   }
 
   async function connect(from: BrainstormNodeVm, to: BrainstormNodeVm): Promise<void> {
@@ -167,8 +188,8 @@ export const useBrainstormStore = defineStore('brainstorm', () => {
     nodeByBid,
     nodeVms,
     nodes,
-    outputCounts,
     projectId,
+    updateNodeText,
   }
 })
 
@@ -198,9 +219,8 @@ function toEdgeVm(
   return {
     ...edge,
     fromBid: from.bid,
-    toBid: to.bid,
-    path: sankeyPath(from, to),
     toneClass: edge.tone ?? 'material',
+    toBid: to.bid,
   }
 }
 
@@ -222,13 +242,9 @@ function readString(value: unknown): string | null {
   return typeof value === 'string' ? value : null
 }
 
-function sankeyPath(from: BrainstormNodeVm, to: BrainstormNodeVm): string {
-  const x1 = from.x + from.w
-  const y1 = from.y + from.h / 2
-  const x2 = to.x
-  const y2 = to.y + to.h / 2
-  const tension = Math.max(38, (x2 - x1) * 0.54)
-  return `M ${x1} ${y1} C ${x1 + tension} ${y1}, ${x2 - tension} ${y2}, ${x2} ${y2}`
+function normalizeTitle(value: string): string {
+  const title = value.trim()
+  return title.length > 0 ? title : '未命名模块'
 }
 
 function defaultKindForColumn(columnId: string): string {

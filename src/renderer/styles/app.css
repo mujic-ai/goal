@@ -15,6 +15,7 @@
   overflow: hidden;
   border-radius: 18px;
   isolation: isolate;
+  transition: grid-template-columns 0.18s var(--ease-out);
 }
 
 /* subtle grain — keeps dark plain surfaces from feeling cheap */
@@ -264,6 +265,7 @@
   display: grid;
   grid-template-rows: auto 1fr;
   min-width: 0;
+  min-height: 0;
   position: relative;
 }
 

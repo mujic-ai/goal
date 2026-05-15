@@ -72,7 +72,13 @@
 
 * { box-sizing: border-box; }
 
-html, body { margin: 0; padding: 0; }
+html,
+body,
+#app {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+}
 
 body {
   font-family: var(--font-sans);
@@ -81,6 +87,7 @@ body {
   background: var(--bg-canvas);
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
+  overflow: hidden;
 }
 
 .mono { font-family: var(--font-mono); font-feature-settings: "ss01", "cv05"; }

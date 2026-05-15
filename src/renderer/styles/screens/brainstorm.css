@@ -65,6 +65,7 @@
 /* Lane labels — vertical bands behind notes */
 .bs-lane {
   position: absolute;
+  z-index: 4;
   top: 14px;
   font-family: var(--font-mono);
   font-size: 10px;
@@ -90,6 +91,7 @@
 /* Soft band overlays per lane */
 .bs-band {
   position: absolute;
+  z-index: 0;
   top: 0; bottom: 0;
   pointer-events: none;
   border-radius: 0;
@@ -261,61 +263,6 @@
   pointer-events: none;
 }
 
-/* Mini-minimap */
-.bs-minimap {
-  position: absolute;
-  right: 16px;
-  bottom: 16px;
-  width: 170px;
-  height: 110px;
-  border-radius: var(--r-md);
-  background: oklch(0 0 0 / 0.4);
-  border: 1px solid var(--line-soft);
-  backdrop-filter: blur(8px);
-  padding: 8px;
-  z-index: 4;
-}
-.bs-minimap .mm-title {
-  font-family: var(--font-mono);
-  font-size: 9px;
-  color: var(--ink-4);
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  margin-bottom: 4px;
-}
-.bs-minimap .mm-canvas {
-  position: relative;
-  width: 100%;
-  height: 80px;
-  background: oklch(1 0 0 / 0.02);
-  border: 1px solid var(--line-soft);
-  border-radius: var(--r-sm);
-}
-.bs-minimap .mm-dot {
-  position: absolute;
-  width: 4px; height: 4px;
-  border-radius: 1px;
-}
-.bs-minimap .mm-thread {
-  position: absolute;
-  left: 8%;
-  width: 84%;
-  height: 5px;
-  border-radius: var(--r-pill);
-  background: linear-gradient(90deg, var(--iris), var(--tint-scenario), var(--rose), var(--amber), var(--green));
-  opacity: 0.82;
-}
-.bs-minimap .mm-thread.blocked {
-  background: linear-gradient(90deg, var(--iris), var(--tint-scenario), var(--rose), var(--amber), var(--amber));
-}
-.bs-minimap .mm-thread.explore { opacity: 0.58; }
-.bs-minimap .mm-view {
-  position: absolute;
-  border: 1px solid var(--iris);
-  border-radius: 2px;
-  background: var(--iris-glow);
-}
-
 /* Floating goal anchor — pinned summary at top center */
 .bs-goal-pin {
   position: absolute;
@@ -343,6 +290,29 @@
 .bs-goal-pin .txt span { color: var(--iris-hi); }
 .bs-goal-pin .txt strong { color: var(--ink-1); font-weight: 600; }
 .bs-goal-pin .pill { height: 18px; font-size: 10px; padding: 0 7px; }
+.bs-goal-pin .bs-floating-close { margin-left: -2px; }
+
+.bs-floating-close {
+  width: 20px;
+  height: 20px;
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 auto;
+  border: 1px solid var(--line-soft);
+  border-radius: 50%;
+  background: oklch(0 0 0 / 0.34);
+  color: var(--ink-4);
+  cursor: pointer;
+  transition:
+    color 0.12s var(--ease-out),
+    border-color 0.12s var(--ease-out),
+    background 0.12s var(--ease-out);
+}
+.bs-floating-close:hover {
+  color: var(--ink-1);
+  border-color: var(--line-mid);
+  background: oklch(1 0 0 / 0.06);
+}
 
 /* Scenario-to-demand threads */
 .bs-thread {
@@ -455,33 +425,6 @@
   color: var(--ink-3);
 }
 
-.bs-rule-card {
-  position: absolute;
-  left: 18px;
-  bottom: 18px;
-  z-index: 3;
-  width: 372px;
-  padding: 12px 14px;
-  border-radius: var(--r-md);
-  border: 1px solid var(--line-soft);
-  background: oklch(0 0 0 / 0.38);
-  backdrop-filter: blur(8px);
-}
-.bs-rule-title {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  color: var(--ink-1);
-  font-weight: 600;
-  font-size: 12px;
-}
-.bs-rule-card p {
-  margin: 6px 0 0;
-  color: var(--ink-3);
-  font-size: 11.5px;
-  line-height: 1.5;
-}
-
 /* Sankey-style evidence flow */
 .bs-lane {
   box-sizing: border-box;
@@ -517,20 +460,64 @@
 .bs-add-slot.decision { color: var(--green); }
 .bs-add-slot.demand { color: var(--green); }
 
-.bs-sankey-svg {
-  position: absolute;
-  left: 0;
-  top: 0;
-  width: 824px;
-  height: 680px;
+.bs-vue-flow-surface {
+  background: transparent;
+}
+.bs-vue-flow-surface:focus,
+.bs-vue-flow-surface .vue-flow__pane:focus,
+.bs-vue-flow-surface .vue-flow__container:focus {
+  outline: none;
+}
+.bs-vue-flow-surface .vue-flow__renderer,
+.bs-vue-flow-surface .vue-flow__transformationpane,
+.bs-vue-flow-surface .vue-flow__edges,
+.bs-vue-flow-surface .vue-flow__nodes {
+  overflow: visible;
+}
+.bs-vue-flow-surface .vue-flow__pane {
+  z-index: 1;
+  cursor: default;
+}
+.bs-vue-flow-surface .vue-flow__transformationpane {
+  z-index: 2;
+  pointer-events: none;
+}
+.bs-vue-flow-surface .vue-flow__edges {
   pointer-events: none;
   z-index: 1;
+}
+.bs-vue-flow-surface .vue-flow__nodes {
+  pointer-events: none;
+  z-index: 3;
+}
+.bs-vue-flow-surface .bs-add-slot {
+  pointer-events: auto;
+}
+.bs-vue-flow-surface .vue-flow__node {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  padding: 0;
+  pointer-events: auto;
+}
+.bs-vue-flow-surface .vue-flow__node-bs-module {
+  cursor: grab;
+}
+.bs-vue-flow-surface .vue-flow__node-bs-module.dragging {
+  cursor: grabbing;
+}
+.bs-vue-flow-surface .vue-flow__attribution {
+  display: none;
 }
 .bs-flow-link {
   stroke-linecap: round;
   opacity: 0.24;
   mix-blend-mode: screen;
   filter: drop-shadow(0 0 10px oklch(0 0 0 / 0.45));
+}
+.bs-flow-link-hit {
+  pointer-events: stroke;
+  stroke: transparent;
 }
 .bs-flow-link.anchor { stroke: var(--iris); }
 .bs-flow-link.scenario { stroke: var(--tint-scenario); }
@@ -543,8 +530,10 @@
 .bs-flow-link.shared { stroke: oklch(0.72 0.13 196); opacity: 0.38; stroke-dasharray: 2 7; }
 
 .bs-flow-node {
-  position: absolute;
+  position: relative;
   z-index: 3;
+  width: 100%;
+  min-height: 100%;
   padding: 8px 9px 9px;
   border-radius: var(--r-md);
   border: 1px solid var(--line-mid);
@@ -555,13 +544,23 @@
   display: flex;
   flex-direction: column;
   gap: 4px;
+  cursor: grab;
+  user-select: none;
 }
+.bs-flow-node:active { cursor: grabbing; }
 .bs-flow-node:hover {
   z-index: 8;
   transform: translateY(-1px);
   box-shadow:
     0 18px 34px -18px oklch(0 0 0 / 0.85),
     0 0 0 3px oklch(1 0 0 / 0.04);
+}
+.bs-flow-node.selected {
+  border-color: var(--iris);
+  box-shadow:
+    0 18px 34px -18px oklch(0 0 0 / 0.85),
+    0 0 0 3px var(--iris-glow),
+    0 1px 0 0 oklch(1 0 0 / 0.07) inset;
 }
 .bs-flow-node .bs-node-id {
   font-family: var(--font-mono);
@@ -586,6 +585,100 @@
   -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
   overflow: hidden;
+}
+
+.bs-inspector {
+  position: absolute;
+  top: 118px;
+  right: 18px;
+  z-index: 5;
+  width: 276px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border-radius: var(--r-md);
+  border: 1px solid var(--line-soft);
+  background: color-mix(in oklch, var(--bg-elev-2), black 12%);
+  box-shadow:
+    0 22px 44px -24px oklch(0 0 0 / 0.85),
+    0 1px 0 0 oklch(1 0 0 / 0.05) inset;
+  backdrop-filter: blur(10px);
+}
+.bs-inspector-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+.bs-inspector-head div {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.bs-inspector-head span {
+  font-size: 9px;
+  letter-spacing: 0.08em;
+  color: var(--ink-4);
+}
+.bs-inspector-head strong {
+  color: var(--ink-1);
+  font-size: 13px;
+}
+.bs-inspector-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.bs-inspector-field span {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-4);
+}
+.bs-inspector-field input,
+.bs-inspector-field textarea {
+  width: 100%;
+  box-sizing: border-box;
+  border: 1px solid var(--line-soft);
+  border-radius: var(--r-sm);
+  background: oklch(0 0 0 / 0.24);
+  color: var(--ink-1);
+  font: 500 12px/1.42 var(--font-sans);
+  outline: none;
+}
+.bs-inspector-field input {
+  height: 30px;
+  padding: 0 9px;
+}
+.bs-inspector-field textarea {
+  resize: vertical;
+  min-height: 112px;
+  max-height: 260px;
+  padding: 8px 9px;
+  color: var(--ink-2);
+}
+.bs-inspector-field input:focus,
+.bs-inspector-field textarea:focus {
+  border-color: var(--iris);
+  box-shadow: 0 0 0 3px var(--iris-glow);
+}
+.bs-inspector-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.bs-inspector-meta span {
+  height: 20px;
+  display: inline-flex;
+  align-items: center;
+  padding: 0 7px;
+  border: 1px solid var(--line-soft);
+  border-radius: var(--r-pill);
+  background: oklch(1 0 0 / 0.035);
+  color: var(--ink-3);
+  font: 600 9px/1 var(--font-mono);
 }
 .bs-flow-node.anchor {
   border-color: oklch(0.45 0.10 268 / 0.78);
@@ -631,6 +724,32 @@
 .bs-flow-node.decision .bs-node-id { color: var(--green); }
 .bs-flow-node.demand .bs-node-id { color: var(--green); }
 .bs-flow-node.blocked .bs-node-id { color: var(--amber); }
+
+.bs-node-handle {
+  width: 8px;
+  height: 18px;
+  border: 0;
+  border-radius: var(--r-pill);
+  background: oklch(1 0 0 / 0.18);
+  opacity: 0;
+  transition: opacity 0.12s var(--ease-out), background 0.12s var(--ease-out);
+}
+.bs-flow-node:hover .bs-node-handle,
+.vue-flow__node-bs-module.dragging .bs-node-handle {
+  opacity: 1;
+}
+.bs-node-handle.in {
+  left: -5px;
+}
+.bs-node-handle.out {
+  right: -5px;
+}
+.bs-node-handle.connecting,
+.bs-flow-node:hover .bs-node-handle.connectionindicator {
+  opacity: 1;
+  background: var(--iris);
+  box-shadow: 0 0 0 4px var(--iris-glow);
+}
 
 .bs-node-action {
   margin-top: auto;
@@ -704,61 +823,6 @@
 .bs-flow-node.goal .bs-node-id { color: var(--iris-hi); }
 .bs-flow-node.kr .bs-node-id { color: var(--green); }
 .bs-flow-node.ng .bs-node-id { color: var(--rose); }
-
-.bs-output-dock {
-  position: absolute;
-  left: 414px;
-  right: 16px;
-  bottom: 16px;
-  z-index: 4;
-  min-height: 104px;
-  display: grid;
-  grid-template-columns: repeat(4, 1fr) 124px;
-  gap: 8px;
-  padding: 8px;
-  border-radius: var(--r-md);
-  border: 1px solid var(--line-soft);
-  background: oklch(0 0 0 / 0.42);
-  backdrop-filter: blur(10px);
-}
-.bs-output-pill {
-  min-width: 0;
-  padding: 9px 8px;
-  border-radius: var(--r-sm);
-  border: 1px solid var(--line-soft);
-  background: oklch(1 0 0 / 0.035);
-  display: grid;
-  gap: 3px;
-}
-.bs-output-pill span,
-.bs-output-pill em {
-  font: 700 9px/1 var(--font-mono);
-  letter-spacing: 0.08em;
-  color: var(--ink-4);
-  font-style: normal;
-}
-.bs-output-pill strong {
-  color: var(--ink-1);
-  font-size: 24px;
-  line-height: 1;
-}
-.bs-output-pill small {
-  color: var(--ink-4);
-  font-size: 10px;
-  line-height: 1.25;
-}
-.bs-output-open {
-  border: 1px solid var(--iris);
-  border-radius: var(--r-sm);
-  background: var(--iris-soft);
-  color: var(--iris-hi);
-  font: 700 11px/1.2 var(--font-mono);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  cursor: pointer;
-}
 
 /* Generated output view */
 .go {

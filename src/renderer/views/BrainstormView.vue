@@ -1,23 +1,34 @@
 <script setup lang="ts">
 import '@vue-flow/core/dist/style.css'
-import { VueFlow } from '@vue-flow/core'
-import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
+import { ConnectionMode, Position, VueFlow } from '@vue-flow/core'
+import type { Connection, Edge as VueFlowEdge, Node as VueFlowNode, NodeDragEvent } from '@vue-flow/core'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
+import { BrainstormFlowNode, BrainstormSankeyEdge } from '../components/brainstorm'
 import Icon from '../components/icons/Icon.vue'
 import { BS_COLUMNS, type BrainstormNodeVm, useBrainstormStore } from '../stores/brainstorm'
 import { useCopilotStore } from '../stores/copilot'
 import { useProjectStore } from '../stores/project'
 
+interface BrainstormFlowNodeData {
+  node: BrainstormNodeVm
+}
+
+interface BrainstormSankeyEdgeData {
+  toneClass: string
+  weight: number
+}
+
 const graph = useBrainstormStore()
 const projects = useProjectStore()
 const copilot = useCopilotStore()
 const router = useRouter()
-const dragPreview = reactive<Record<string, number>>({})
-const dragging = ref<{
-  node: BrainstormNodeVm
-  pointerY: number
-  y: number
-} | null>(null)
+const columnRank = Object.fromEntries(BS_COLUMNS.map((column, index) => [column.id, index]))
+const defaultViewport = { x: 0, y: 0, zoom: 1 }
+const showGoalPin = ref(true)
+const selectedNodeId = ref<string | null>(null)
+const inspectorTitle = ref('')
+const inspectorBody = ref('')
 
 const laneChips = computed(() => [
   { id: 'material', className: 'material', label: '材料', count: graph.counts.material },
@@ -38,6 +49,60 @@ const clusters = computed(() =>
     .filter((node) => node.col === 'cluster')
     .map((node) => ({ id: businessId(node.id), title: node.title })),
 )
+const flowNodes = computed<VueFlowNode<BrainstormFlowNodeData>[]>(() =>
+  graph.nodeVms.map((node) => ({
+    id: node.id,
+    type: 'bs-module',
+    position: { x: node.x, y: node.y },
+    width: node.w,
+    height: node.h,
+    sourcePosition: Position.Right,
+    targetPosition: Position.Left,
+    draggable: true,
+    connectable: true,
+    selectable: true,
+    extent: [
+      [node.x, 96],
+      [node.x + node.w, 640 + node.h],
+    ],
+    data: { node },
+  })),
+)
+const flowEdges = computed<VueFlowEdge<BrainstormSankeyEdgeData>[]>(() =>
+  graph.edgeVms.map((edge) => ({
+    id: edge.id,
+    type: 'bs-sankey',
+    source: edge.from_node,
+    target: edge.to_node,
+    sourceHandle: 'out',
+    targetHandle: 'in',
+    selectable: true,
+    interactionWidth: Math.max(14, edge.weight + 8),
+    data: {
+      toneClass: edge.toneClass,
+      weight: edge.weight,
+    },
+  })),
+)
+const selectedNode = computed(
+  () => graph.nodeVms.find((node) => node.id === selectedNodeId.value) ?? null,
+)
+const selectedLinks = computed(() => {
+  const nodeId = selectedNodeId.value
+  if (!nodeId) {
+    return []
+  }
+  return graph.edgeVms.filter((edge) => edge.from_node === nodeId || edge.to_node === nodeId)
+})
+
+watch(
+  selectedNode,
+  (node) => {
+    inspectorTitle.value = node?.title ?? ''
+    inspectorBody.value = node?.body ?? ''
+  },
+  { immediate: true },
+)
 
 onMounted(async () => {
   await projects.refresh()
@@ -50,10 +115,6 @@ onMounted(async () => {
   }
   await graph.load(project.id)
   seedCopilot()
-})
-
-onBeforeUnmount(() => {
-  removeDragListeners()
 })
 
 function seedCopilot(): void {
@@ -95,46 +156,67 @@ async function suggestCluster(): Promise<void> {
   })
 }
 
-function startDrag(event: PointerEvent, node: BrainstormNodeVm): void {
-  if (event.button !== 0) {
+function isValidConnection(connection: Connection): boolean {
+  if (connection.source === connection.target) {
+    return false
+  }
+  const from = graph.nodeVms.find((node) => node.id === connection.source)
+  const to = graph.nodeVms.find((node) => node.id === connection.target)
+  if (!from || !to) {
+    return false
+  }
+  return (columnRank[from.col] ?? -1) < (columnRank[to.col] ?? -1)
+}
+
+async function onConnect(connection: Connection): Promise<void> {
+  if (!isValidConnection(connection)) {
     return
   }
-  dragging.value = {
-    node,
-    pointerY: event.clientY,
-    y: nodeTop(node),
+  const from = graph.nodeVms.find((node) => node.id === connection.source)
+  const to = graph.nodeVms.find((node) => node.id === connection.target)
+  if (from && to) {
+    await graph.connect(from, to)
   }
-  window.addEventListener('pointermove', onDragMove)
-  window.addEventListener('pointerup', onDragEnd, { once: true })
 }
 
-function onDragMove(event: PointerEvent): void {
-  if (!dragging.value) {
+async function onNodeDragStop({ node }: NodeDragEvent): Promise<void> {
+  const source = graph.nodeVms.find((item) => item.id === node.id)
+  if (!source) {
     return
   }
-  const nextY = Math.max(96, dragging.value.y + event.clientY - dragging.value.pointerY)
-  dragPreview[dragging.value.node.id] = nextY
+  await graph.moveNodeY(source, node.position.y)
 }
 
-function onDragEnd(): void {
-  if (!dragging.value) {
+function selectNode(node: BrainstormNodeVm): void {
+  selectedNodeId.value = node.id
+}
+
+async function createNodeInColumn(column = BS_COLUMNS[0]): Promise<void> {
+  const node = await graph.createNode(column)
+  if (node) {
+    selectedNodeId.value = node.id
+  }
+}
+
+async function saveInspector(): Promise<void> {
+  const node = selectedNode.value
+  if (!node) {
     return
   }
-  const node = dragging.value.node
-  const nextY = dragPreview[node.id] ?? node.y
-  dragging.value = null
-  removeDragListeners()
-  void graph.moveNodeY(node, nextY).finally(() => {
-    delete dragPreview[node.id]
-  })
+  const title = inspectorTitle.value.trim()
+  const body = inspectorBody.value.trim()
+  if (title !== node.title || body !== (node.body ?? '')) {
+    await graph.updateNodeText(node, { title, body })
+  }
 }
 
-function removeDragListeners(): void {
-  window.removeEventListener('pointermove', onDragMove)
-}
-
-function nodeTop(node: BrainstormNodeVm): number {
-  return dragPreview[node.id] ?? node.y
+function onInspectorKeydown(event: KeyboardEvent): void {
+  event.stopPropagation()
+  if ((event.metaKey || event.ctrlKey) && event.key === 'Enter') {
+    const target = event.currentTarget as HTMLElement
+    target.blur()
+    void saveInspector()
+  }
 }
 
 function businessId(id: string): string {
@@ -175,8 +257,18 @@ function businessId(id: string): string {
           建议聚类
         </button>
         <button
+          class="btn btn-sm ghost"
+          @click="router.push('/generated')"
+        >
+          <Icon
+            name="arrow"
+            :size="12"
+          />
+          打开结果
+        </button>
+        <button
           class="btn primary btn-sm"
-          @click="graph.createNode(BS_COLUMNS[0])"
+          @click="createNodeInColumn()"
         >
           <Icon
             name="plus"
@@ -190,17 +282,81 @@ function businessId(id: string): string {
     <div class="bs-canvas">
       <VueFlow
         class="bs-vue-flow-surface"
-        :nodes="[]"
-        :edges="[]"
-        :nodes-draggable="false"
-        :pan-on-drag="false"
+        :nodes="flowNodes"
+        :edges="flowEdges"
+        :nodes-draggable="true"
+        :nodes-connectable="true"
+        :edges-updatable="true"
+        :is-valid-connection="isValidConnection"
+        :connection-mode="ConnectionMode.Strict"
+        :default-viewport="defaultViewport"
+        :min-zoom="1"
+        :max-zoom="1"
+        :pan-on-drag="true"
         :zoom-on-scroll="false"
         :zoom-on-pinch="false"
         :zoom-on-double-click="false"
         :prevent-scrolling="false"
-      />
+        :auto-connect="false"
+        no-pan-class-name="nopan"
+        no-drag-class-name="nodrag"
+        @connect="onConnect"
+        @node-drag-stop="onNodeDragStop"
+      >
+        <template #zoom-pane>
+          <div
+            v-for="column in BS_COLUMNS"
+            :key="`band-${column.id}`"
+            class="bs-band"
+            :class="column.id"
+            :style="{ left: `${column.x - 10}px`, width: `${column.w + 20}px` }"
+          />
 
-      <div class="bs-goal-pin">
+          <div
+            v-for="column in BS_COLUMNS"
+            :key="`lane-${column.id}`"
+            class="bs-lane"
+            :class="column.id"
+            :style="{ left: `${column.x}px`, top: '58px', width: `${column.w - 18}px` }"
+          >
+            <i />{{ column.label }}
+          </div>
+
+          <button
+            v-for="column in BS_COLUMNS"
+            :key="`add-${column.id}`"
+            class="bs-add-slot nopan"
+            :class="column.id"
+            :style="{ left: `${column.x}px`, top: '88px', width: `${column.w}px` }"
+            @pointerdown.stop
+            @click.stop="createNodeInColumn(column)"
+          >
+            <Icon
+              name="plus"
+              :size="10"
+            />
+            {{ column.add }}
+          </button>
+        </template>
+
+        <template #node-bs-module="{ data, connectable }">
+          <BrainstormFlowNode
+            :node="data.node"
+            :connectable="Boolean(connectable)"
+            :selected="data.node.id === selectedNodeId"
+            @select="selectNode"
+          />
+        </template>
+
+        <template #edge-bs-sankey="edgeProps">
+          <BrainstormSankeyEdge v-bind="edgeProps" />
+        </template>
+      </VueFlow>
+
+      <div
+        v-if="showGoalPin"
+        class="bs-goal-pin"
+      >
         <div class="icn">
           <Icon
             name="flag"
@@ -212,146 +368,70 @@ function businessId(id: string): string {
           <span> · 先归纳，再生成 OKR / 需求 / 边界</span>
         </div>
         <span class="pill iris"><span class="dot" />材料 → 结构</span>
-      </div>
-
-      <div
-        v-for="column in BS_COLUMNS"
-        :key="`band-${column.id}`"
-        class="bs-band"
-        :class="column.id"
-        :style="{ left: `${column.x - 10}px`, width: `${column.w + 20}px` }"
-      />
-
-      <div
-        v-for="column in BS_COLUMNS"
-        :key="`lane-${column.id}`"
-        class="bs-lane"
-        :class="column.id"
-        :style="{ left: `${column.x}px`, top: '58px', width: `${column.w - 18}px` }"
-      >
-        <i />{{ column.label }}
-      </div>
-
-      <button
-        v-for="column in BS_COLUMNS"
-        :key="`add-${column.id}`"
-        class="bs-add-slot"
-        :class="column.id"
-        :style="{ left: `${column.x}px`, top: '88px', width: `${column.w}px` }"
-        @click="graph.createNode(column)"
-      >
-        <Icon
-          name="plus"
-          :size="10"
-        />
-        {{ column.add }}
-      </button>
-
-      <svg
-        class="bs-sankey-svg"
-        viewBox="0 0 824 680"
-        preserveAspectRatio="none"
-      >
-        <path
-          v-for="edge in graph.edgeVms"
-          :key="edge.id"
-          class="bs-flow-link"
-          :class="edge.toneClass"
-          :d="edge.path"
-          :stroke-width="edge.weight"
-          fill="none"
-        />
-      </svg>
-
-      <div
-        v-for="node in graph.nodeVms"
-        :key="node.id"
-        class="bs-flow-node"
-        :class="node.toneClass"
-        :style="{
-          left: `${node.x}px`,
-          top: `${nodeTop(node)}px`,
-          width: `${node.w}px`,
-          minHeight: `${node.h}px`,
-        }"
-        @pointerdown="startDrag($event, node)"
-      >
-        <div class="bs-node-id">
-          {{ node.bid }}
-        </div>
-        <h4>{{ node.title }}</h4>
-        <p>{{ node.body }}</p>
-        <div
-          v-if="node.col === 'goal'"
-          class="bs-node-action"
-        >
-          纳入 O 树
-        </div>
-        <div
-          v-if="node.col === 'demand'"
-          class="bs-node-action"
-        >
-          生成 02C
-        </div>
-      </div>
-
-      <div class="bs-output-dock">
-        <div
-          v-for="item in graph.outputCounts"
-          :key="item.id"
-          class="bs-output-pill"
-        >
-          <span>{{ item.id }}</span>
-          <strong>{{ item.value }}</strong>
-          <em>{{ item.label }}</em>
-          <small>{{ item.hint }}</small>
-        </div>
         <button
-          class="bs-output-open"
-          @click="router.push('/generated')"
+          class="bs-floating-close"
+          aria-label="关闭目标浮窗"
+          @click="showGoalPin = false"
         >
           <Icon
-            name="arrow"
+            name="x"
             :size="11"
           />
-          打开生成结果
         </button>
       </div>
 
-      <div class="bs-rule-card">
-        <div class="bs-rule-title">
-          <Icon
-            name="rule"
-            :size="12"
-          />
-          工作台规则
+      <aside
+        v-if="selectedNode"
+        class="bs-inspector"
+      >
+        <div class="bs-inspector-head">
+          <div>
+            <span class="mono">NODE · {{ selectedNode.bid }}</span>
+            <strong>{{ selectedNode.kind }}</strong>
+          </div>
+          <button
+            class="bs-floating-close"
+            aria-label="关闭节点详情"
+            @click="selectedNodeId = null"
+          >
+            <Icon
+              name="x"
+              :size="11"
+            />
+          </button>
         </div>
-        <p>用户先丢材料、聚类、命名目标；系统再把目标、KR、NG、需求自动编成可追溯结构。目标树是输出，不是入口。</p>
-      </div>
-
-      <div class="bs-minimap">
-        <div class="mm-title">
-          MAP · 侦探面板
+        <label class="bs-inspector-field">
+          <span>标题</span>
+          <input
+            v-model="inspectorTitle"
+            class="nodrag nopan"
+            @keydown="onInspectorKeydown"
+            @blur="saveInspector"
+          />
+        </label>
+        <label class="bs-inspector-field">
+          <span>正文</span>
+          <textarea
+            v-model="inspectorBody"
+            class="nodrag nopan"
+            rows="7"
+            @keydown="onInspectorKeydown"
+            @blur="saveInspector"
+          />
+        </label>
+        <div class="bs-inspector-meta">
+          <span>{{ selectedNode.col }}</span>
+          <span>{{ selectedLinks.length }} 条关系</span>
+          <span>{{ selectedNode.state ?? 'active' }}</span>
         </div>
-        <div class="mm-canvas">
-          <div
-            class="mm-thread ready"
-            style="top: 20%"
-          />
-          <div
-            class="mm-thread blocked"
-            style="top: 43%"
-          />
-          <div
-            class="mm-thread explore"
-            style="top: 66%"
-          />
-          <div
-            class="mm-view"
-            style="left: 4%; top: 8%; width: 92%; height: 84%"
-          />
-        </div>
-      </div>
+        <button
+          v-if="selectedNode.col === 'demand'"
+          class="btn btn-sm primary"
+          @click="router.push(`/requirement/${selectedNode.bid}`)"
+        >
+          生成 02C
+        </button>
+      </aside>
     </div>
   </div>
 </template>
@@ -360,20 +440,7 @@ function businessId(id: string): string {
 .bs-vue-flow-surface {
   position: absolute;
   inset: 0;
-  opacity: 0;
-  pointer-events: none;
+  z-index: 2;
 }
 
-.bs-flow-node {
-  cursor: grab;
-  user-select: none;
-}
-
-.bs-flow-node:active {
-  cursor: grabbing;
-}
-
-.bs-minimap {
-  pointer-events: none;
-}
 </style>

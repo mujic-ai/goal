@@ -7,7 +7,18 @@ import { useCopilotStore, type CopilotMessage } from '../../stores/copilot'
 import Icon from '../icons/Icon.vue'
 import { AiSuggestion, ContextBar, SelectionBadge } from '../lui'
 
-const props = defineProps<{ stageId: StageId }>()
+const props = withDefaults(
+  defineProps<{
+    collapsed?: boolean
+    stageId: StageId
+  }>(),
+  {
+    collapsed: false,
+  },
+)
+defineEmits<{
+  'toggle-collapse': []
+}>()
 
 const copilot = useCopilotStore()
 const providerLine = ref('LLM · DETECTING')
@@ -84,31 +95,40 @@ function escapeHtml(value: string): string {
 </script>
 
 <template>
-  <aside class="copilot">
+  <aside
+    class="copilot"
+    :class="{ collapsed }"
+  >
     <div class="copilot-head">
       <div class="who">
         <div class="avatar" />
-        <div>
+        <div class="copilot-title">
           <h3>Atlas · Copilot</h3>
           <div class="meta">
             {{ providerLine }}
           </div>
         </div>
       </div>
-      <button class="btn btn-icon ghost copilot-menu">
+      <button
+        class="btn btn-icon ghost copilot-menu"
+        :title="collapsed ? '展开 Copilot' : '折叠 Copilot'"
+        @click="$emit('toggle-collapse')"
+      >
         <Icon
-          name="dots"
+          name="chevL"
           :size="14"
+          :class="{ flip: !collapsed }"
         />
       </button>
     </div>
 
-    <ContextBar>
+    <ContextBar v-if="!collapsed">
       <!-- eslint-disable-next-line vue/no-v-html -->
       <span v-html="contextHtml" />
     </ContextBar>
 
     <div
+      v-if="!collapsed"
       ref="bodyRef"
       class="copilot-body"
     >
@@ -169,7 +189,10 @@ function escapeHtml(value: string): string {
       </RecycleScroller>
     </div>
 
-    <div class="copilot-foot">
+    <div
+      v-if="!collapsed"
+      class="copilot-foot"
+    >
       <div
         v-if="copilot.quickActions.length > 0"
         class="copilot-quickrow"
@@ -224,6 +247,32 @@ function escapeHtml(value: string): string {
 .copilot-menu {
   width: 28px;
   height: 28px;
+}
+
+.copilot-menu .flip {
+  transform: rotate(180deg);
+}
+
+.copilot.collapsed {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.copilot.collapsed .copilot-head {
+  width: 100%;
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: 10px;
+  padding: 16px 12px;
+}
+
+.copilot.collapsed .who {
+  justify-content: center;
+}
+
+.copilot.collapsed .copilot-title {
+  display: none;
 }
 
 .message-scroller {
