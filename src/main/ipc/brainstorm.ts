@@ -10,6 +10,7 @@ import type {
   BrainstormUpsertEdgeInput,
   BrainstormUpsertNodeInput,
 } from '../../shared/types/brainstorm'
+import { richTextToPlainText } from '../../shared/rich-text'
 import { getMainDatabase, getRepositories } from '../db/bootstrap'
 import type { RowData } from '../db/repos/base'
 import { registerIpcHandler } from './register'
@@ -163,6 +164,7 @@ export function deleteEdge(input: BrainstormDeleteEdgeInput): BrainstormGraph {
 
 export function generateOutputs(projectId: string): BrainstormGenerateOutputsOutput {
   ensureBrainstormSeed(projectId)
+  const prototypeProject = shouldUsePrototypeSeed(projectId)
   const graph = readGraph(projectId)
   const nodesByBusinessId = new Map(graph.nodes.map((node) => [readNodeBusinessId(node), node]))
   const demandNodes = graph.nodes
@@ -170,27 +172,30 @@ export function generateOutputs(projectId: string): BrainstormGenerateOutputsOut
     .sort((left, right) => left.pos_y - right.pos_y)
 
   return {
-    tree: OUTPUT_TREE,
+    tree: prototypeProject ? OUTPUT_TREE : [],
     requirements: demandNodes.map((node) => ({
       id: readNodeBusinessId(node),
       sourceNode: node.id,
       title: node.title,
       state: node.state ?? 'draft',
       sources: sourcesForDemand(readNodeBusinessId(node), nodesByBusinessId),
-      body: node.body ?? '',
+      body: richTextToPlainText(node.body),
     })),
     pack: {
       requirements: demandNodes.length,
-      kr: graph.nodes.filter((node) => node.kind === 'kr').length + 3,
-      ng: graph.nodes.filter((node) => node.kind === 'ng').length + 4,
+      kr: graph.nodes.filter((node) => node.kind === 'kr').length + (prototypeProject ? 3 : 0),
+      ng: graph.nodes.filter((node) => node.kind === 'ng').length + (prototypeProject ? 4 : 0),
       pending: graph.nodes.filter((node) => node.state === 'explore').length,
-      roots: OUTPUT_TREE.length,
-      objectives: countObjectives(OUTPUT_TREE),
+      roots: prototypeProject ? OUTPUT_TREE.length : 0,
+      objectives: prototypeProject ? countObjectives(OUTPUT_TREE) : 0,
     },
   }
 }
 
 export function ensureBrainstormSeed(projectId: string): void {
+  if (!shouldUsePrototypeSeed(projectId)) {
+    return
+  }
   const repos = getRepositories()
   const now = new Date().toISOString()
   const current = listProjectRowsIncludingDeleted('nodes', projectId)
@@ -249,6 +254,11 @@ export function ensureBrainstormSeed(projectId: string): void {
       deleted_at: null,
     })
   }
+}
+
+function shouldUsePrototypeSeed(projectId: string): boolean {
+  const project = getRepositories().projects.get(projectId) as RowData | null
+  return Number(project?.is_seed ?? 0) === 1
 }
 
 function listProjectRowsIncludingDeleted(table: 'nodes' | 'edges', projectId: string): RowData[] {

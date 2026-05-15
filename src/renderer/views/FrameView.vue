@@ -32,13 +32,9 @@ const editor = useEditor({
   },
 })
 
-const primaryGoal = computed(() => frame.bigGoal?.title ?? '降低 24h 内取消订单占比')
-const boundaryTitle = computed(
-  () => frame.boundary?.title ?? '周末晚高峰、真实有事用户、商家拒单、三周灰度',
-)
-const unknownTitle = computed(
-  () => frame.unknown?.title ?? '取消率口径、惩罚口径、VIP 权益影响仍待分析',
-)
+const primaryGoal = computed(() => frame.bigGoal?.title ?? '尚未标出大目标')
+const boundaryTitle = computed(() => frame.boundary?.title ?? '尚未收束边界')
+const unknownTitle = computed(() => frame.unknown?.title ?? '暂无待分析疑问')
 const footTitle = computed(() =>
   frame.canAdvance ? '进入 02 归纳工作台' : '请至少写满 50 字并标出 1 个大目标',
 )
@@ -66,8 +62,8 @@ onMounted(async () => {
   let project = projects.currentProject
   if (!project) {
     project = await projects.create({
-      name: 'Reservation v2 — late-cancel policy',
-      goal: '降低 24h 内取消订单占比',
+      name: '未命名项目',
+      goal: null,
     })
   }
   await frame.load(project.id)

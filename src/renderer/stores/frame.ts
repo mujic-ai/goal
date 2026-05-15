@@ -4,13 +4,10 @@ import type { FrameAnchorKind, FrameAnchorRow, FrameHighlight } from '../../shar
 import { applyOps } from '../api/ops'
 import { extractFrameAnchors, loadFrame, saveFrameBrief } from '../api/frame'
 
-export const DEFAULT_FRAME_BRIEF =
-  '我们订单台账里现在最难看的指标是 24h 内取消率，最近三个月一直爬升。 看了数据，大头是周末晚高峰的「冲动下单又反悔」，不是用户操作失误。我想做一版 v2 的取消策略，让下单 1h 后取消要承担一些成本——但绝对不能让真实有事的用户被罚到。\n\n这次只动后端策略和确认弹窗，不重写订单详情页。 三周内能上灰度。'
-
 export const useFrameStore = defineStore('frame', () => {
   const projectId = ref<string | null>(null)
   const briefId = ref<string | null>(null)
-  const brief = ref(DEFAULT_FRAME_BRIEF)
+  const brief = ref('')
   const highlights = ref<FrameHighlight[]>([])
   const anchors = ref<FrameAnchorRow[]>([])
   const savedAt = ref<string | null>(null)
@@ -29,9 +26,14 @@ export const useFrameStore = defineStore('frame', () => {
     () =>
       `${anchorsByKind.value.BIG_GOAL.length} 个大目标 · ${boundaryCount.value} 条边界 · ${unknownCount.value} 个待分析疑问`,
   )
-  const clueLabel = computed(() => `${anchorsByKind.value.BIG_GOAL.length} goal · 7 clues`)
-  const boundaryCount = computed(() => Math.max(anchorsByKind.value.BOUNDARY.length, 4))
-  const unknownCount = computed(() => Math.max(anchorsByKind.value.UNKNOWN.length, 3))
+  const clueLabel = computed(
+    () =>
+      `${anchorsByKind.value.BIG_GOAL.length} goal · ${
+        anchorsByKind.value.BOUNDARY.length + anchorsByKind.value.UNKNOWN.length
+      } clues`,
+  )
+  const boundaryCount = computed(() => anchorsByKind.value.BOUNDARY.length)
+  const unknownCount = computed(() => anchorsByKind.value.UNKNOWN.length)
   const savedLabel = computed(() => (savedAt.value ? `自动保存于 ${formatTime(savedAt.value)}` : '尚未保存'))
 
   async function load(project: string): Promise<void> {
@@ -46,13 +48,13 @@ export const useFrameStore = defineStore('frame', () => {
         savedAt.value = snapshot.brief.saved_at
         version.value = snapshot.brief.version
       } else {
-        brief.value = DEFAULT_FRAME_BRIEF
-        await save()
+        briefId.value = null
+        brief.value = ''
+        highlights.value = []
+        savedAt.value = null
+        version.value = 0
       }
       anchors.value = snapshot.anchors
-      if (anchors.value.length === 0) {
-        await extract()
-      }
     } finally {
       loading.value = false
     }

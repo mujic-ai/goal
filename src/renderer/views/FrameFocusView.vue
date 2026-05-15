@@ -4,7 +4,7 @@ import { useRouter } from 'vue-router'
 import type { BrainstormNodeRow } from '../../shared/types/brainstorm'
 import Icon from '../components/icons/Icon.vue'
 import { listData } from '../api/data'
-import { DEFAULT_FRAME_BRIEF, useFrameStore } from '../stores/frame'
+import { useFrameStore } from '../stores/frame'
 import { useProjectStore } from '../stores/project'
 
 const frame = useFrameStore()
@@ -14,27 +14,13 @@ const router = useRouter()
 const briefExpanded = ref(false)
 const materialNodes = ref<BrainstormNodeRow[]>([])
 
-const fallbackScenes = [
-  '周末晚高峰冲动取消',
-  '商家拒单混入用户取消',
-  '优惠券 / 双人聚餐犹豫',
-  '客服样本与近 14 天数据',
-]
-
-const fallbackBoundaries = [
-  '未备餐前不得收费',
-  '真实有事用户不能被误罚',
-  '三周内灰度，不扩工程面',
-  '不重写订单详情页',
-]
-
-const goalTitle = computed(() => frame.bigGoal?.title ?? '降低 24h 内取消订单占比')
+const goalTitle = computed(() => frame.bigGoal?.title ?? '尚未标出大目标')
 const goalBody = computed(
   () =>
     frame.bigGoal?.body ??
-    '这是一句方向，不是拆解结论。它负责约束后续分析的方向：用户取消、履约原因、灰度交付都要围绕它取证。',
+    '请先在 01 写下案由，并标出足够清晰的大目标。',
 )
-const briefText = computed(() => frame.brief || DEFAULT_FRAME_BRIEF)
+const briefText = computed(() => frame.brief)
 const briefPreview = computed(() => {
   if (briefExpanded.value) {
     return briefText.value
@@ -48,21 +34,21 @@ const sceneItems = computed(() => {
     .map((node) => node.title)
     .filter(Boolean)
     .slice(0, 4)
-  return items.length > 0 ? items : fallbackScenes
+  return items
 })
 const boundaryItems = computed(() => {
   const items = frame.anchorsByKind.BOUNDARY.map((anchor) => anchor.title).slice(0, 4)
-  return items.length > 0 ? items : fallbackBoundaries
+  return items
 })
 const unknownText = computed(
   () =>
     frame.unknown?.body ??
     frame.unknown?.title ??
-    '取消率口径、惩罚口径、VIP 权益影响都还只是疑问。现在写成 KR 或 NG，未免太早了 desuwa～',
+    '暂无待分析疑问。请先补充案由材料。',
 )
 const summaryLabel = computed(
   () =>
-    `${Math.max(frame.anchorsByKind.BIG_GOAL.length, 1)} 个大目标 · ${sceneItems.value.length} 类材料 · ${boundaryItems.value.length} 条边界 · ${frame.unknownCount} 个疑问`,
+    `${frame.anchorsByKind.BIG_GOAL.length} 个大目标 · ${sceneItems.value.length} 类材料 · ${boundaryItems.value.length} 条边界 · ${frame.unknownCount} 个疑问`,
 )
 const advanceTitle = computed(() =>
   frame.canAdvance ? '进入 02 归纳工作台' : '请先在 01 写满 50 字并标出 1 个大目标',
@@ -74,8 +60,8 @@ onMounted(async () => {
   let project = projects.currentProject
   if (!project) {
     project = await projects.create({
-      name: 'Reservation v2 — late-cancel policy',
-      goal: '降低 24h 内取消订单占比',
+      name: '未命名项目',
+      goal: null,
     })
   }
   await frame.load(project.id)

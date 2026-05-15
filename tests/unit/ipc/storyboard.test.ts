@@ -21,7 +21,7 @@ afterEach(async () => {
   }
 })
 
-function setupProject() {
+function setupProject(options: { seed?: boolean } = {}) {
   const dir = mkdtempSync(join(tmpdir(), 'atlas-sb-'))
   tempDirs.push(dir)
   initializeMainDatabase(dir)
@@ -32,7 +32,7 @@ function setupProject() {
     name: 'Storyboard project',
     goal: null,
     current_stage: 'storyboard',
-    is_seed: 0,
+    is_seed: options.seed ? 1 : 0,
     created_at: now,
     updated_at: now,
     deleted_at: null,
@@ -80,7 +80,7 @@ function setupProject() {
 
 describe('storyboard IPC helpers', () => {
   it('seeds the 05 page flow from the prototype', () => {
-    setupProject()
+    setupProject({ seed: true })
 
     const graph = listStoryboardGraph('P_SB')
 
@@ -94,8 +94,18 @@ describe('storyboard IPC helpers', () => {
     expect(graph.nodes.find((node) => node.id === 'SB_P_SB_P2')?.selected).toBe(1)
   })
 
-  it('persists selected page as a single row', () => {
+  it('does not inject prototype flow into regular projects', () => {
     setupProject()
+
+    const graph = listStoryboardGraph('P_SB')
+
+    expect(graph.nodes).toHaveLength(0)
+    expect(graph.edges).toHaveLength(0)
+    expect(graph.bindings).toHaveLength(0)
+  })
+
+  it('persists selected page as a single row', () => {
+    setupProject({ seed: true })
     listStoryboardGraph('P_SB')
 
     const graph = selectPage({ projectId: 'P_SB', pageNodeId: 'SB_P_SB_P3' })

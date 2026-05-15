@@ -78,7 +78,8 @@ interface E2EAtlasApi {
     run: (input: { projectId: string }) => Promise<{ passed: boolean; items: unknown[] }>
   }
   project: {
-    create: (input: { name: string; goal?: string }) => Promise<ProjectRow>
+    create: (input: { name: string; goal?: string | null }) => Promise<ProjectRow>
+    list: () => Promise<ProjectRow[]>
   }
   storyboard: {
     listGraph: (input: { projectId: string }) => Promise<unknown>
@@ -109,7 +110,7 @@ const ROUTES: Array<{ path: string; selector: string }> = [
   { path: '/ship', selector: '.sh' },
 ]
 
-test('Atlas v1 can progress from an empty project to preflighted handoff zip', async () => {
+test('Atlas v1 can keep new projects blank and export the seeded handoff zip', async () => {
   const tempDir = mkdtempSync(join(tmpdir(), 'atlas-v1-e2e-'))
   let app: ElectronApplication | null = null
 
@@ -145,12 +146,12 @@ test('Atlas v1 can progress from an empty project to preflighted handoff zip', a
 
     const project = await page.evaluate(async () => {
       const api = (window as unknown as { atlas: E2EAtlasApi }).atlas
-      const created = await api.project.create({
-        name: 'E2E 空项目 · Reservation policy',
-        goal: '从空白案由推进到可交付实现合同',
-      })
-      await api.data.softDelete({ repo: 'projects', key: 'P_RESERVATION_V2' })
-      return created
+      const projects = await api.project.list()
+      const seed = projects.find((item) => item.id === 'P_RESERVATION_V2')
+      if (!seed) {
+        throw new Error('Reservation v2 seed project was not created')
+      }
+      return seed
     })
 
     await page.reload()
@@ -158,14 +159,6 @@ test('Atlas v1 can progress from an empty project to preflighted handoff zip', a
 
     const generatedRequirements = await page.evaluate(async (projectId) => {
       const api = (window as unknown as { atlas: E2EAtlasApi }).atlas
-      const brief = [
-        '我们需要从空项目验证一条完整需求澄清链路：目标是降低 24h 内取消订单占比。',
-        '问题集中在周末晚高峰的冲动取消，但商家拒单、真实有事、VIP 权益和首次取消不能被误罚。',
-        '本轮只动后端策略、取消确认弹窗、审计事件和结果回写，不重写订单详情页。',
-        '交付节奏为三周灰度，必须能导出 implementation-contract、graph-document 和 acceptance-checklist。',
-      ].join('\n\n')
-
-      await api.frame.extractAnchors({ projectId, brief, persist: true })
       await api.brainstorm.listGraph({ projectId })
       const generated = await api.brainstorm.generateOutputs({ projectId })
       return generated.requirements
@@ -236,6 +229,33 @@ test('Atlas v1 can progress from an empty project to preflighted handoff zip', a
       encoding: 'utf8',
     })
     expect(JSON.parse(graphDocument)).toMatchObject({ schema: 'v2' })
+
+    const blankProject = await page.evaluate(async () => {
+      const api = (window as unknown as { atlas: E2EAtlasApi }).atlas
+      const created = await api.project.create({
+        name: 'E2E 空项目 · Blank',
+        goal: null,
+      })
+      const brainstorm = (await api.brainstorm.listGraph({ projectId: created.id })) as {
+        nodes: unknown[]
+      }
+      const architect = (await api.architect.listGraph({ projectId: created.id })) as {
+        nodes: unknown[]
+      }
+      const storyboard = (await api.storyboard.listGraph({ projectId: created.id })) as {
+        nodes: unknown[]
+      }
+      return {
+        brainstormNodes: brainstorm.nodes.length,
+        architectNodes: architect.nodes.length,
+        storyboardNodes: storyboard.nodes.length,
+      }
+    })
+    expect(blankProject).toEqual({
+      brainstormNodes: 0,
+      architectNodes: 0,
+      storyboardNodes: 0,
+    })
   } finally {
     await app?.close()
     rmSync(tempDir, { recursive: true, force: true })

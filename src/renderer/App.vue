@@ -6,14 +6,16 @@ import type { StageId } from '../shared/types/stage'
 import { Copilot } from './components/copilot'
 import { Sidebar, Topbar, type TopbarAction } from './components/shell'
 import { useAutoSave } from './composables/useAutoSave'
+import { useProjectStore } from './stores/project'
 import { useShellStore } from './stores/shell'
 
 const shell = useShellStore()
+const projects = useProjectStore()
 const route = useRoute()
 const { autoSavedLabel } = useAutoSave()
 
 const topbar = computed(() => TOPBAR_BY_ROUTE[String(route.name)] ?? TOPBAR_BY_ROUTE.overview)
-const projectName = computed(() => 'Reservation v2 — late-cancel policy')
+const projectName = computed(() => projects.currentProject?.name ?? '未命名项目')
 const hideCopilot = computed(() => route.name === 'frame-focus')
 const appGridTemplate = computed(() => {
   const left = shell.sidebarHidden ? '56px' : '256px'

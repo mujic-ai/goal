@@ -1,5 +1,8 @@
 <script setup lang="ts">
 import '@vue-flow/core/dist/style.css'
+import { Mark } from '@tiptap/core'
+import StarterKit from '@tiptap/starter-kit'
+import { EditorContent, useEditor } from '@tiptap/vue-3'
 import { ConnectionMode, Position, useVueFlow, VueFlow } from '@vue-flow/core'
 import type {
   Connection,
@@ -11,8 +14,9 @@ import type {
   NodeDragEvent,
   ViewportTransform,
 } from '@vue-flow/core'
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
+import { richTextToHtml, richTextToPlainText } from '../../shared/rich-text'
 import { BrainstormFlowNode, BrainstormSankeyEdge } from '../components/brainstorm'
 import Icon from '../components/icons/Icon.vue'
 import { BS_COLUMNS, type BrainstormNodeVm, useBrainstormStore } from '../stores/brainstorm'
@@ -40,14 +44,62 @@ const baseBoardLeft = BS_COLUMNS[0].x
 const baseBoardRight = Math.max(...BS_COLUMNS.map((column) => column.x + column.w))
 const baseBoardWidth = baseBoardRight - baseBoardLeft
 const boardInsetX = 14
+const minNodeHeight = 60
+const maxNodeHeight = 520
+const minCanvasBottom = 2_400
+const canvasTailRoom = 900
+const canvasBottom = computed(() => {
+  const deepestNode = graph.nodeVms.reduce((max, node) => Math.max(max, node.y + node.h), 0)
+  return Math.max(minCanvasBottom, deepestNode + canvasTailRoom, dimensions.value.height + canvasTailRoom)
+})
 const verticalTranslateExtent = computed<CoordinateExtent>(() => [
-  [0, -6_000],
-  [Math.max(1, dimensions.value.width), 6_000],
+  [0, -canvasBottom.value],
+  [Math.max(1, dimensions.value.width), canvasBottom.value],
 ])
 const showGoalPin = ref(true)
 const selectedNodeId = ref<string | null>(null)
 const inspectorTitle = ref('')
 const inspectorBody = ref('')
+const draftNodeHeights = ref<Record<string, number>>({})
+const resizingNode = ref<{
+  id: string
+  startClientY: number
+  startHeight: number
+} | null>(null)
+const colorSwatches = [
+  { id: 'iris', value: 'var(--iris-hi)', label: '紫' },
+  { id: 'green', value: 'var(--green)', label: '绿' },
+  { id: 'amber', value: 'var(--amber)', label: '黄' },
+  { id: 'rose', value: 'var(--rose)', label: '红' },
+]
+
+const bodyEditor = useEditor({
+  extensions: [
+    StarterKit.configure({
+      heading: false,
+      horizontalRule: false,
+      blockquote: false,
+      bulletList: false,
+      orderedList: false,
+      codeBlock: false,
+    }),
+    textColorMark(),
+    superscriptMark(),
+    underlineStyleMark(),
+  ],
+  content: '',
+  editorProps: {
+    attributes: {
+      'aria-label': '节点正文富文本编辑',
+    },
+  },
+  onUpdate: ({ editor }) => {
+    inspectorBody.value = normalizeRichContent(editor.getHTML())
+  },
+  onBlur: () => {
+    void saveInspector()
+  },
+})
 
 const laneChips = computed(() => [
   { id: 'material', className: 'material', label: '材料', count: graph.counts.material },
@@ -61,7 +113,11 @@ const laneChips = computed(() => [
 const materials = computed(() =>
   graph.nodes
     .filter((node) => node.col === 'material')
-    .map((node) => ({ id: businessId(node.id), title: node.title, body: node.body ?? '' })),
+    .map((node) => ({
+      id: businessId(node.id),
+      title: node.title,
+      body: richTextToPlainText(node.body),
+    })),
 )
 const clusters = computed(() =>
   graph.nodes
@@ -88,14 +144,16 @@ const canvasColumnById = computed(() =>
 const flowNodes = computed<VueFlowNode<BrainstormFlowNodeData>[]>(() =>
   graph.nodeVms.map((node) => {
     const column = canvasColumnById.value[node.col] ?? canvasColumns.value[0]
-    const viewNode = { ...node, x: column.x, w: column.w }
+    const draftHeight = draftNodeHeights.value[node.id]
+    const height = draftHeight ?? node.h
+    const viewNode = { ...node, x: column.x, w: column.w, h: height, height }
 
     return {
       id: node.id,
       type: 'bs-module',
       position: { x: column.x, y: node.y },
       width: column.w,
-      height: node.h,
+      height,
       sourcePosition: Position.Right,
       targetPosition: Position.Left,
       draggable: true,
@@ -103,7 +161,7 @@ const flowNodes = computed<VueFlowNode<BrainstormFlowNodeData>[]>(() =>
       selectable: true,
       extent: [
         [column.x, 96],
-        [column.x + column.w, 640 + node.h],
+        [column.x + column.w, canvasBottom.value],
       ],
       data: { node: viewNode },
     }
@@ -140,7 +198,8 @@ watch(
   selectedNode,
   (node) => {
     inspectorTitle.value = node?.title ?? ''
-    inspectorBody.value = node?.body ?? ''
+    inspectorBody.value = normalizeRichContent(richTextToHtml(node?.body))
+    syncBodyEditor(node?.body ?? '')
   },
   { immediate: true },
 )
@@ -160,12 +219,17 @@ onMounted(async () => {
   let project = projects.currentProject
   if (!project) {
     project = await projects.create({
-      name: 'Reservation v2 — late-cancel policy',
-      goal: '降低 24h 内取消订单占比',
+      name: '未命名项目',
+      goal: null,
     })
   }
   await graph.load(project.id)
   seedCopilot()
+})
+
+onBeforeUnmount(() => {
+  stopNodeResize()
+  bodyEditor.value?.destroy()
 })
 
 function seedCopilot(): void {
@@ -238,6 +302,58 @@ async function onNodeDragStop({ node }: NodeDragEvent): Promise<void> {
   await graph.moveNodeY(source, node.position.y)
 }
 
+function startNodeResize(node: BrainstormNodeVm, event: PointerEvent): void {
+  resizingNode.value = {
+    id: node.id,
+    startClientY: event.clientY,
+    startHeight: node.h,
+  }
+  draftNodeHeights.value = {
+    ...draftNodeHeights.value,
+    [node.id]: node.h,
+  }
+  window.addEventListener('pointermove', onNodeResizeMove)
+  window.addEventListener('pointerup', finishNodeResize, { once: true })
+}
+
+function onNodeResizeMove(event: PointerEvent): void {
+  const resizing = resizingNode.value
+  if (!resizing) {
+    return
+  }
+  const nextHeight = clampNodeHeight(resizing.startHeight + event.clientY - resizing.startClientY)
+  draftNodeHeights.value = {
+    ...draftNodeHeights.value,
+    [resizing.id]: nextHeight,
+  }
+}
+
+function finishNodeResize(): void {
+  const resizing = resizingNode.value
+  if (!resizing) {
+    return
+  }
+  const height = draftNodeHeights.value[resizing.id] ?? resizing.startHeight
+  stopNodeResize()
+  void persistNodeHeight(resizing.id, height)
+}
+
+function stopNodeResize(): void {
+  window.removeEventListener('pointermove', onNodeResizeMove)
+  window.removeEventListener('pointerup', finishNodeResize)
+  resizingNode.value = null
+}
+
+async function persistNodeHeight(nodeId: string, height: number): Promise<void> {
+  const source = graph.nodeVms.find((item) => item.id === nodeId)
+  if (source && height !== source.h) {
+    await graph.resizeNodeHeight(source, height)
+  }
+  const nextDrafts = { ...draftNodeHeights.value }
+  delete nextDrafts[nodeId]
+  draftNodeHeights.value = nextDrafts
+}
+
 async function onNodesChange(changes: NodeChange[]): Promise<void> {
   const nodeIds = changes
     .filter((change) => change.type === 'remove')
@@ -294,7 +410,7 @@ async function saveInspector(): Promise<void> {
     return
   }
   const title = inspectorTitle.value.trim()
-  const body = inspectorBody.value.trim()
+  const body = normalizeRichContent(bodyEditor.value?.getHTML() ?? inspectorBody.value)
   if (title !== node.title || body !== (node.body ?? '')) {
     await graph.updateNodeText(node, { title, body })
   }
@@ -309,8 +425,130 @@ function onInspectorKeydown(event: KeyboardEvent): void {
   }
 }
 
+function syncBodyEditor(body: string): void {
+  const editor = bodyEditor.value
+  if (!editor) {
+    return
+  }
+  const html = richTextToHtml(body)
+  if (normalizeRichContent(editor.getHTML()) === normalizeRichContent(html) && editor.isFocused) {
+    return
+  }
+  editor.commands.setContent(html, { emitUpdate: false })
+}
+
+function toggleBold(): void {
+  bodyEditor.value?.chain().focus().toggleBold().run()
+}
+
+function applyTextColor(color: string): void {
+  bodyEditor.value?.chain().focus().setMark('textColor', { color }).run()
+}
+
+function toggleSuperscript(): void {
+  bodyEditor.value?.chain().focus().toggleMark('superscript').run()
+}
+
+function toggleUnderlineStyle(style: 'solid' | 'dash'): void {
+  bodyEditor.value?.chain().focus().toggleMark('underlineStyle', { variant: style }).run()
+}
+
+function isBodyMarkActive(name: string, attrs?: Record<string, unknown>): boolean {
+  return bodyEditor.value?.isActive(name, attrs) ?? false
+}
+
+function normalizeRichContent(html: string): string {
+  if (!richTextToPlainText(html)) {
+    return ''
+  }
+  return html.trim()
+}
+
+function clampNodeHeight(value: number): number {
+  return Math.min(maxNodeHeight, Math.max(minNodeHeight, Math.round(value)))
+}
+
 function businessId(id: string): string {
   return id.split('_').at(-1) ?? id
+}
+
+function textColorMark() {
+  return Mark.create({
+    name: 'textColor',
+    addAttributes() {
+      return {
+        color: {
+          default: null,
+          parseHTML: (element) =>
+            element.getAttribute('data-text-color') || element.style.color || null,
+          renderHTML: (attributes) => {
+            if (!attributes.color) {
+              return {}
+            }
+            return {
+              'data-text-color': attributes.color,
+              style: `color: ${attributes.color}`,
+            }
+          },
+        },
+      }
+    },
+    parseHTML() {
+      return [{ tag: 'span[data-text-color]' }, { style: 'color' }]
+    },
+    renderHTML({ HTMLAttributes }) {
+      return ['span', HTMLAttributes, 0]
+    },
+  })
+}
+
+function superscriptMark() {
+  return Mark.create({
+    name: 'superscript',
+    parseHTML() {
+      return [{ tag: 'sup' }]
+    },
+    renderHTML({ HTMLAttributes }) {
+      return ['sup', HTMLAttributes, 0]
+    },
+  })
+}
+
+function underlineStyleMark() {
+  return Mark.create({
+    name: 'underlineStyle',
+    addAttributes() {
+      return {
+        variant: {
+          default: 'solid',
+          parseHTML: (element) => {
+            const value = element.getAttribute('data-underline')
+            return value === 'dash' ? 'dash' : 'solid'
+          },
+          renderHTML: () => ({}),
+        },
+      }
+    },
+    parseHTML() {
+      return [{ tag: 'u' }, { tag: 'span[data-underline]' }]
+    },
+    renderHTML({ HTMLAttributes }) {
+      const variant = HTMLAttributes.variant === 'dash' ? 'dash' : 'solid'
+      const existingClass =
+        typeof HTMLAttributes.class === 'string' ? ` ${HTMLAttributes.class}` : ''
+      const rest = { ...HTMLAttributes }
+      delete rest.variant
+      return [
+        'span',
+        {
+          ...rest,
+          class: `bs-rich-underline bs-rich-underline-${variant}${existingClass}`,
+          'data-underline': variant,
+        },
+        0,
+      ]
+    },
+  })
 }
 </script>
 
@@ -448,6 +686,7 @@ function businessId(id: string): string {
             :connectable="Boolean(connectable)"
             :selected="data.node.id === selectedNodeId"
             @select="selectNode"
+            @resize-start="startNodeResize"
           />
         </template>
 
@@ -514,11 +753,66 @@ function businessId(id: string): string {
         </label>
         <label class="bs-inspector-field">
           <span>正文</span>
-          <textarea
-            v-model="inspectorBody"
-            class="nodrag nopan"
-            rows="7"
-            @keydown="onInspectorKeydown"
+          <div class="bs-formatbar nodrag nopan">
+            <button
+              type="button"
+              class="bs-format-btn"
+              :class="{ on: isBodyMarkActive('bold') }"
+              title="加粗"
+              @pointerdown.prevent
+              @click="toggleBold"
+            >
+              B
+            </button>
+            <button
+              v-for="swatch in colorSwatches"
+              :key="swatch.id"
+              type="button"
+              class="bs-format-swatch"
+              :class="{ on: isBodyMarkActive('textColor', { color: swatch.value }) }"
+              :title="`文字颜色：${swatch.label}`"
+              :style="{ color: swatch.value }"
+              @pointerdown.prevent
+              @click="applyTextColor(swatch.value)"
+            >
+              <i />
+            </button>
+            <button
+              type="button"
+              class="bs-format-btn"
+              :class="{ on: isBodyMarkActive('superscript') }"
+              title="上角标"
+              @pointerdown.prevent
+              @click="toggleSuperscript"
+            >
+              x²
+            </button>
+            <button
+              type="button"
+              class="bs-format-btn underline-solid"
+              :class="{ on: isBodyMarkActive('underlineStyle', { variant: 'solid' }) }"
+              title="实线下划线"
+              @pointerdown.prevent
+              @click="toggleUnderlineStyle('solid')"
+            >
+              U
+            </button>
+            <button
+              type="button"
+              class="bs-format-btn underline-dash"
+              :class="{ on: isBodyMarkActive('underlineStyle', { variant: 'dash' }) }"
+              title="虚线下划线"
+              @pointerdown.prevent
+              @click="toggleUnderlineStyle('dash')"
+            >
+              U
+            </button>
+          </div>
+          <EditorContent
+            v-if="bodyEditor"
+            :editor="bodyEditor"
+            class="bs-rich-editor nodrag nopan"
+            @keydown.capture="onInspectorKeydown"
             @blur="saveInspector"
           />
         </label>

@@ -163,6 +163,9 @@ export function selectPage(input: StoryboardSelectPageInput): StoryboardGraph {
 }
 
 export function ensureStoryboardSeed(projectId: string): void {
+  if (!shouldUsePrototypeSeed(projectId)) {
+    return
+  }
   const repos = getRepositories()
   const now = new Date().toISOString()
   const existingNodes = repos.page_nodes.list({ project_id: projectId }) as RowData[]
@@ -223,6 +226,11 @@ export function ensureStoryboardSeed(projectId: string): void {
       deleted_at: null,
     })
   }
+}
+
+function shouldUsePrototypeSeed(projectId: string): boolean {
+  const project = getRepositories().projects.get(projectId) as RowData | null
+  return Number(project?.is_seed ?? 0) === 1
 }
 
 function readGraph(projectId: string): StoryboardGraph {

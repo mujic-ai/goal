@@ -1,6 +1,8 @@
 <script setup lang="ts">
+/* eslint-disable vue/no-v-html */
 import { Handle, Position } from '@vue-flow/core'
 import type { BrainstormNodeVm } from '../../stores/brainstorm'
+import { richTextToHtml } from '../../../shared/rich-text'
 
 defineProps<{
   connectable: boolean
@@ -10,6 +12,7 @@ defineProps<{
 
 const emit = defineEmits<{
   select: [node: BrainstormNodeVm]
+  resizeStart: [node: BrainstormNodeVm, event: PointerEvent]
 }>()
 </script>
 
@@ -32,7 +35,10 @@ const emit = defineEmits<{
       {{ node.bid }}
     </div>
     <h4>{{ node.title }}</h4>
-    <p>{{ node.body }}</p>
+    <div
+      class="bs-node-body"
+      v-html="richTextToHtml(node.body)"
+    />
     <div
       v-if="node.col === 'goal'"
       class="bs-node-action"
@@ -53,6 +59,13 @@ const emit = defineEmits<{
       :position="Position.Right"
       :connectable="connectable"
       :connectable-end="false"
+    />
+    <button
+      class="bs-node-resize nodrag nopan"
+      type="button"
+      aria-label="拖动调整卡片高度"
+      title="拖动调整卡片高度"
+      @pointerdown.stop.prevent="emit('resizeStart', node, $event)"
     />
   </div>
 </template>

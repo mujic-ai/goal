@@ -46,6 +46,8 @@ export const BS_COLUMNS: BrainstormColumn[] = [
 ]
 
 const COLUMN_BY_ID = Object.fromEntries(BS_COLUMNS.map((column) => [column.id, column]))
+const MIN_NODE_HEIGHT = 60
+const MAX_NODE_HEIGHT = 520
 
 export const useBrainstormStore = defineStore('brainstorm', () => {
   const projectId = ref<string | null>(null)
@@ -99,6 +101,28 @@ export const useBrainstormStore = defineStore('brainstorm', () => {
         body: node.body,
         pos_y: Math.max(96, Math.round(y)),
         height: node.height,
+        extra: node.extra,
+      },
+    })
+    nodes.value = graph.nodes
+    edges.value = graph.edges
+  }
+
+  async function resizeNodeHeight(node: BrainstormNodeVm, height: number): Promise<void> {
+    if (!projectId.value) {
+      return
+    }
+    const graph = await upsertBrainstormNode({
+      projectId: projectId.value,
+      node: {
+        id: node.id,
+        col: node.col,
+        kind: node.kind,
+        state: node.state,
+        title: node.title,
+        body: node.body,
+        pos_y: node.y,
+        height: clampNodeHeight(height),
         extra: node.extra,
       },
     })
@@ -217,6 +241,7 @@ export const useBrainstormStore = defineStore('brainstorm', () => {
     nodeVms,
     nodes,
     projectId,
+    resizeNodeHeight,
     updateNodeText,
   }
 })
@@ -273,6 +298,10 @@ function readString(value: unknown): string | null {
 function normalizeTitle(value: string): string {
   const title = value.trim()
   return title.length > 0 ? title : '未命名模块'
+}
+
+function clampNodeHeight(value: number): number {
+  return Math.min(MAX_NODE_HEIGHT, Math.max(MIN_NODE_HEIGHT, Math.round(value)))
 }
 
 function defaultKindForColumn(columnId: string): string {

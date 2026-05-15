@@ -56,8 +56,8 @@ onMounted(async () => {
   let project = projects.currentProject
   if (!project) {
     project = await projects.create({
-      name: 'Reservation v2 — late-cancel policy',
-      goal: '降低 24h 内取消订单占比',
+      name: '未命名项目',
+      goal: null,
     })
   }
   await graph.load(project.id)

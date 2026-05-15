@@ -21,7 +21,7 @@ afterEach(async () => {
   }
 })
 
-function setupProject() {
+function setupProject(options: { seed?: boolean } = {}) {
   const dir = mkdtempSync(join(tmpdir(), 'atlas-ar-'))
   tempDirs.push(dir)
   initializeMainDatabase(dir)
@@ -32,7 +32,7 @@ function setupProject() {
     name: 'Architect project',
     goal: null,
     current_stage: 'architect',
-    is_seed: 0,
+    is_seed: options.seed ? 1 : 0,
     created_at: now,
     updated_at: now,
     deleted_at: null,
@@ -67,7 +67,7 @@ function setupProject() {
 
 describe('architect IPC helpers', () => {
   it('seeds the 04 structure graph and binds every prototype node', () => {
-    setupProject()
+    setupProject({ seed: true })
 
     const graph = listArchitectGraph('P_AR')
 
@@ -78,8 +78,18 @@ describe('architect IPC helpers', () => {
     expect(graph.requirements.find((req) => req.id === 'REQ-1')?.output).toContain('D3')
   })
 
-  it('upserts node position while keeping its REQ binding', () => {
+  it('does not inject prototype structure into regular projects', () => {
     setupProject()
+
+    const graph = listArchitectGraph('P_AR')
+
+    expect(graph.nodes).toHaveLength(0)
+    expect(graph.edges).toHaveLength(0)
+    expect(graph.bindings).toHaveLength(0)
+  })
+
+  it('upserts node position while keeping its REQ binding', () => {
+    setupProject({ seed: true })
     listArchitectGraph('P_AR')
 
     const graph = upsertNode({

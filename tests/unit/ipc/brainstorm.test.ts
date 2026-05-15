@@ -21,7 +21,7 @@ afterEach(async () => {
   }
 })
 
-function setupProject() {
+function setupProject(options: { seed?: boolean } = {}) {
   const dir = mkdtempSync(join(tmpdir(), 'atlas-bs-'))
   tempDirs.push(dir)
   initializeMainDatabase(dir)
@@ -31,7 +31,7 @@ function setupProject() {
     name: 'Brainstorm project',
     goal: null,
     current_stage: 'brainstorm',
-    is_seed: 0,
+    is_seed: options.seed ? 1 : 0,
     created_at: now,
     updated_at: now,
     deleted_at: null,
@@ -40,7 +40,7 @@ function setupProject() {
 
 describe('brainstorm IPC helpers', () => {
   it('seeds the 02 graph with prototype nodes and weighted edges', () => {
-    setupProject()
+    setupProject({ seed: true })
 
     const graph = listGraph('P_BS')
 
@@ -48,6 +48,18 @@ describe('brainstorm IPC helpers', () => {
     expect(graph.edges).toHaveLength(27)
     expect(graph.nodes.find((node) => node.id === 'N_P_BS_M0')?.col).toBe('material')
     expect(graph.edges.find((edge) => edge.id === 'E_P_BS_M0_S1')?.weight).toBe(8)
+  })
+
+  it('leaves regular projects empty until the user adds cards', () => {
+    setupProject()
+
+    const graph = listGraph('P_BS')
+    const output = generateOutputs('P_BS')
+
+    expect(graph.nodes).toHaveLength(0)
+    expect(graph.edges).toHaveLength(0)
+    expect(output.pack.requirements).toBe(0)
+    expect(output.tree).toHaveLength(0)
   })
 
   it('upserts node y-position without changing its column', () => {
@@ -72,7 +84,7 @@ describe('brainstorm IPC helpers', () => {
   })
 
   it('generates a read-only output package from the graph', () => {
-    setupProject()
+    setupProject({ seed: true })
     listGraph('P_BS')
 
     const output = generateOutputs('P_BS')
