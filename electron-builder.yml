@@ -5,6 +5,7 @@ directories:
 files:
   - out/**/*
   - package.json
+afterPack: scripts/after-pack.cjs
 mac:
   target:
     - target: dmg
