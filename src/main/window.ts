@@ -70,18 +70,7 @@ export function showMainWindow(win = mainWindow): void {
   if (!win.isVisible() || !win.isFocused()) {
     win.center()
   }
-  win.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true })
-  win.setAlwaysOnTop(true, 'floating')
   win.show()
   win.moveTop()
   win.focus()
-
-  const releaseTimer = setTimeout(() => {
-    if (win.isDestroyed()) {
-      return
-    }
-    win.setAlwaysOnTop(false)
-    win.setVisibleOnAllWorkspaces(false)
-  }, 800)
-  releaseTimer.unref()
 }
