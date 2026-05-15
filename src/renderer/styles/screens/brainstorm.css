@@ -62,6 +62,24 @@
   background-size: 24px 24px;
 }
 
+.bs-fixed-bands {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.bs-fixed-lanes {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+}
+
+.bs-fixed-lanes .bs-add-slot {
+  pointer-events: auto;
+}
+
 /* Lane labels — vertical bands behind notes */
 .bs-lane {
   position: absolute;
@@ -489,9 +507,6 @@
 .bs-vue-flow-surface .vue-flow__nodes {
   pointer-events: none;
   z-index: 3;
-}
-.bs-vue-flow-surface .bs-add-slot {
-  pointer-events: auto;
 }
 .bs-vue-flow-surface .vue-flow__node {
   background: transparent;

@@ -25,6 +25,8 @@ export const IPC_CHANNELS = {
   brainstorm: {
     upsertNode: 'bs:upsert-node',
     upsertEdge: 'bs:upsert-edge',
+    deleteNode: 'bs:delete-node',
+    deleteEdge: 'bs:delete-edge',
     listGraph: 'bs:list-graph',
     generateOutputs: 'bs:generate-outputs',
   },

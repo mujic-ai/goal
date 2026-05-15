@@ -1,6 +1,8 @@
 import { z } from 'zod'
 import { IPC_CHANNELS } from '../../shared/ipc-channels'
 import type {
+  BrainstormDeleteEdgeInput,
+  BrainstormDeleteNodeInput,
   BrainstormEdgeRow,
   BrainstormGenerateOutputsOutput,
   BrainstormGraph,
@@ -8,7 +10,7 @@ import type {
   BrainstormUpsertEdgeInput,
   BrainstormUpsertNodeInput,
 } from '../../shared/types/brainstorm'
-import { getRepositories } from '../db/bootstrap'
+import { getMainDatabase, getRepositories } from '../db/bootstrap'
 import type { RowData } from '../db/repos/base'
 import { registerIpcHandler } from './register'
 
@@ -64,6 +66,16 @@ const edgeSchema = z.object({
     .passthrough(),
 })
 
+const deleteNodeSchema = z.object({
+  projectId: z.string().min(1),
+  nodeId: z.string().min(1),
+})
+
+const deleteEdgeSchema = z.object({
+  projectId: z.string().min(1),
+  edgeId: z.string().min(1),
+})
+
 export function registerBrainstormHandlers(): void {
   registerIpcHandler(IPC_CHANNELS.brainstorm.listGraph, graphInputSchema, ({ projectId }) =>
     listGraph(projectId),
@@ -72,6 +84,14 @@ export function registerBrainstormHandlers(): void {
   registerIpcHandler(IPC_CHANNELS.brainstorm.upsertNode, nodeSchema, (input) => upsertNode(input))
 
   registerIpcHandler(IPC_CHANNELS.brainstorm.upsertEdge, edgeSchema, (input) => upsertEdge(input))
+
+  registerIpcHandler(IPC_CHANNELS.brainstorm.deleteNode, deleteNodeSchema, (input) =>
+    deleteNode(input),
+  )
+
+  registerIpcHandler(IPC_CHANNELS.brainstorm.deleteEdge, deleteEdgeSchema, (input) =>
+    deleteEdge(input),
+  )
 
   registerIpcHandler(IPC_CHANNELS.brainstorm.generateOutputs, graphInputSchema, ({ projectId }) =>
     generateOutputs(projectId),
@@ -124,6 +144,23 @@ export function upsertEdge(input: BrainstormUpsertEdgeInput): BrainstormGraph {
   return readGraph(input.projectId)
 }
 
+export function deleteNode(input: BrainstormDeleteNodeInput): BrainstormGraph {
+  const repos = getRepositories()
+  const connectedEdges = repos.edges.list({ project_id: input.projectId }) as RowData[]
+  for (const edge of connectedEdges) {
+    if (edge.from_node === input.nodeId || edge.to_node === input.nodeId) {
+      repos.edges.softDelete(String(edge.id))
+    }
+  }
+  repos.nodes.softDelete(input.nodeId)
+  return readGraph(input.projectId)
+}
+
+export function deleteEdge(input: BrainstormDeleteEdgeInput): BrainstormGraph {
+  getRepositories().edges.softDelete(input.edgeId)
+  return readGraph(input.projectId)
+}
+
 export function generateOutputs(projectId: string): BrainstormGenerateOutputsOutput {
   ensureBrainstormSeed(projectId)
   const graph = readGraph(projectId)
@@ -156,14 +193,21 @@ export function generateOutputs(projectId: string): BrainstormGenerateOutputsOut
 export function ensureBrainstormSeed(projectId: string): void {
   const repos = getRepositories()
   const now = new Date().toISOString()
-  const current = repos.nodes.list({ project_id: projectId }) as RowData[]
+  const current = listProjectRowsIncludingDeleted('nodes', projectId)
+  const currentEdges = listProjectRowsIncludingDeleted('edges', projectId)
+  const nodeById = new Map(current.map((node) => [String(node.id), node] as const))
+  const edgeById = new Map(currentEdges.map((edge) => [String(edge.id), edge] as const))
   const byBusinessId = new Map(
     current.map((node) => [readBusinessId(node, projectId), node] as const),
   )
+  const activeSeedNodeIds = new Set<string>()
 
   for (const seed of BS_SEED_NODES) {
     const dbId = nodeDbId(projectId, seed.id)
-    const existing = (repos.nodes.get(dbId) as RowData | null) ?? byBusinessId.get(seed.id)
+    const existing = nodeById.get(dbId) ?? byBusinessId.get(seed.id)
+    if (existing?.deleted_at) {
+      continue
+    }
     repos.nodes.upsert({
       id: dbId,
       project_id: projectId,
@@ -180,11 +224,19 @@ export function ensureBrainstormSeed(projectId: string): void {
       version: Number(existing?.version ?? 1),
       deleted_at: null,
     })
+    activeSeedNodeIds.add(dbId)
   }
 
   for (const seed of BS_SEED_EDGES) {
     const id = edgeDbId(projectId, seed.from, seed.to)
-    const existing = repos.edges.get(id) as RowData | null
+    const existing = edgeById.get(id)
+    if (
+      existing?.deleted_at ||
+      !activeSeedNodeIds.has(nodeDbId(projectId, seed.from)) ||
+      !activeSeedNodeIds.has(nodeDbId(projectId, seed.to))
+    ) {
+      continue
+    }
     repos.edges.upsert({
       id,
       project_id: projectId,
@@ -197,6 +249,12 @@ export function ensureBrainstormSeed(projectId: string): void {
       deleted_at: null,
     })
   }
+}
+
+function listProjectRowsIncludingDeleted(table: 'nodes' | 'edges', projectId: string): RowData[] {
+  return getMainDatabase()
+    .sqlite.prepare(`select * from ${table} where project_id = ?`)
+    .all(projectId) as RowData[]
 }
 
 function readGraph(projectId: string): BrainstormGraph {

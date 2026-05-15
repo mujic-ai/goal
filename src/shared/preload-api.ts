@@ -16,6 +16,8 @@ import type {
   FrameSaveBriefOutput,
 } from './types/frame'
 import type {
+  BrainstormDeleteEdgeInput,
+  BrainstormDeleteNodeInput,
   BrainstormGraph,
   BrainstormGenerateOutputsInput,
   BrainstormGenerateOutputsOutput,
@@ -86,6 +88,8 @@ export interface AtlasPreloadApi {
     listGraph: (input: BrainstormListGraphInput) => Promise<BrainstormGraph>
     upsertNode: (input: BrainstormUpsertNodeInput) => Promise<BrainstormGraph>
     upsertEdge: (input: BrainstormUpsertEdgeInput) => Promise<BrainstormGraph>
+    deleteNode: (input: BrainstormDeleteNodeInput) => Promise<BrainstormGraph>
+    deleteEdge: (input: BrainstormDeleteEdgeInput) => Promise<BrainstormGraph>
     generateOutputs: (
       input: BrainstormGenerateOutputsInput,
     ) => Promise<BrainstormGenerateOutputsOutput>

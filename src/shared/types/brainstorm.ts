@@ -46,6 +46,16 @@ export interface BrainstormUpsertEdgeInput {
   edge: Partial<BrainstormEdgeRow> & Pick<BrainstormEdgeRow, 'id' | 'from_node' | 'to_node'>
 }
 
+export interface BrainstormDeleteNodeInput {
+  projectId: string
+  nodeId: string
+}
+
+export interface BrainstormDeleteEdgeInput {
+  projectId: string
+  edgeId: string
+}
+
 export interface GeneratedObjectiveNode {
   idx: string
   text: string

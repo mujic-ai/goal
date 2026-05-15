@@ -1,7 +1,16 @@
 <script setup lang="ts">
 import '@vue-flow/core/dist/style.css'
-import { ConnectionMode, Position, VueFlow } from '@vue-flow/core'
-import type { Connection, Edge as VueFlowEdge, Node as VueFlowNode, NodeDragEvent } from '@vue-flow/core'
+import { ConnectionMode, Position, useVueFlow, VueFlow } from '@vue-flow/core'
+import type {
+  Connection,
+  CoordinateExtent,
+  EdgeChange,
+  Edge as VueFlowEdge,
+  NodeChange,
+  Node as VueFlowNode,
+  NodeDragEvent,
+  ViewportTransform,
+} from '@vue-flow/core'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { BrainstormFlowNode, BrainstormSankeyEdge } from '../components/brainstorm'
@@ -23,8 +32,18 @@ const graph = useBrainstormStore()
 const projects = useProjectStore()
 const copilot = useCopilotStore()
 const router = useRouter()
+const { dimensions, getViewport, setViewport } = useVueFlow('brainstorm-flow')
 const columnRank = Object.fromEntries(BS_COLUMNS.map((column, index) => [column.id, index]))
 const defaultViewport = { x: 0, y: 0, zoom: 1 }
+const deleteKeyCode = ['Backspace', 'Delete']
+const baseBoardLeft = BS_COLUMNS[0].x
+const baseBoardRight = Math.max(...BS_COLUMNS.map((column) => column.x + column.w))
+const baseBoardWidth = baseBoardRight - baseBoardLeft
+const boardInsetX = 14
+const verticalTranslateExtent = computed<CoordinateExtent>(() => [
+  [0, -6_000],
+  [Math.max(1, dimensions.value.width), 6_000],
+])
 const showGoalPin = ref(true)
 const selectedNodeId = ref<string | null>(null)
 const inspectorTitle = ref('')
@@ -49,24 +68,46 @@ const clusters = computed(() =>
     .filter((node) => node.col === 'cluster')
     .map((node) => ({ id: businessId(node.id), title: node.title })),
 )
+const canvasColumns = computed(() => {
+  const canvasWidth = Math.max(
+    dimensions.value.width || baseBoardRight + boardInsetX,
+    baseBoardRight + boardInsetX,
+  )
+  const availableWidth = Math.max(baseBoardWidth, canvasWidth - boardInsetX * 2)
+  const scale = availableWidth / baseBoardWidth
+
+  return BS_COLUMNS.map((column) => ({
+    ...column,
+    w: Math.round(column.w * scale),
+    x: Math.round(boardInsetX + (column.x - baseBoardLeft) * scale),
+  }))
+})
+const canvasColumnById = computed(() =>
+  Object.fromEntries(canvasColumns.value.map((column) => [column.id, column])),
+)
 const flowNodes = computed<VueFlowNode<BrainstormFlowNodeData>[]>(() =>
-  graph.nodeVms.map((node) => ({
-    id: node.id,
-    type: 'bs-module',
-    position: { x: node.x, y: node.y },
-    width: node.w,
-    height: node.h,
-    sourcePosition: Position.Right,
-    targetPosition: Position.Left,
-    draggable: true,
-    connectable: true,
-    selectable: true,
-    extent: [
-      [node.x, 96],
-      [node.x + node.w, 640 + node.h],
-    ],
-    data: { node },
-  })),
+  graph.nodeVms.map((node) => {
+    const column = canvasColumnById.value[node.col] ?? canvasColumns.value[0]
+    const viewNode = { ...node, x: column.x, w: column.w }
+
+    return {
+      id: node.id,
+      type: 'bs-module',
+      position: { x: column.x, y: node.y },
+      width: column.w,
+      height: node.h,
+      sourcePosition: Position.Right,
+      targetPosition: Position.Left,
+      draggable: true,
+      connectable: true,
+      selectable: true,
+      extent: [
+        [column.x, 96],
+        [column.x + column.w, 640 + node.h],
+      ],
+      data: { node: viewNode },
+    }
+  }),
 )
 const flowEdges = computed<VueFlowEdge<BrainstormSankeyEdgeData>[]>(() =>
   graph.edgeVms.map((edge) => ({
@@ -102,6 +143,16 @@ watch(
     inspectorBody.value = node?.body ?? ''
   },
   { immediate: true },
+)
+
+watch(
+  () => dimensions.value.width,
+  (width) => {
+    if (width > 0) {
+      lockCurrentViewportX()
+    }
+  },
+  { flush: 'post', immediate: true },
 )
 
 onMounted(async () => {
@@ -185,6 +236,45 @@ async function onNodeDragStop({ node }: NodeDragEvent): Promise<void> {
     return
   }
   await graph.moveNodeY(source, node.position.y)
+}
+
+async function onNodesChange(changes: NodeChange[]): Promise<void> {
+  const nodeIds = changes
+    .filter((change) => change.type === 'remove')
+    .map((change) => change.id)
+    .filter((nodeId) => graph.nodes.some((node) => node.id === nodeId))
+
+  if (nodeIds.length === 0) {
+    return
+  }
+  if (selectedNodeId.value && nodeIds.includes(selectedNodeId.value)) {
+    selectedNodeId.value = null
+  }
+  for (const nodeId of nodeIds) {
+    await graph.deleteNode(nodeId)
+  }
+}
+
+async function onEdgesChange(changes: EdgeChange[]): Promise<void> {
+  const edgeIds = changes
+    .filter((change) => change.type === 'remove')
+    .map((change) => change.id)
+    .filter((edgeId) => graph.edges.some((edge) => edge.id === edgeId))
+
+  for (const edgeId of edgeIds) {
+    await graph.deleteEdge(edgeId)
+  }
+}
+
+function lockViewportX(viewport: ViewportTransform): void {
+  if (Math.abs(viewport.x) < 0.5 && viewport.zoom === 1) {
+    return
+  }
+  void setViewport({ x: 0, y: viewport.y, zoom: 1 }, { duration: 0 })
+}
+
+function lockCurrentViewportX(): void {
+  lockViewportX(getViewport())
 }
 
 function selectNode(node: BrainstormNodeVm): void {
@@ -280,7 +370,49 @@ function businessId(id: string): string {
     </div>
 
     <div class="bs-canvas">
+      <div
+        class="bs-fixed-bands"
+        aria-hidden="true"
+      >
+        <div
+          v-for="column in canvasColumns"
+          :key="`band-${column.id}`"
+          class="bs-band"
+          :class="column.id"
+          :style="{ left: `${column.x - 10}px`, width: `${column.w + 20}px` }"
+        />
+      </div>
+
+      <div class="bs-fixed-lanes">
+        <div
+          v-for="column in canvasColumns"
+          :key="`lane-${column.id}`"
+          class="bs-lane"
+          :class="column.id"
+          :style="{ left: `${column.x}px`, top: '12px', width: `${column.w - 18}px` }"
+        >
+          <i />{{ column.label }}
+        </div>
+
+        <button
+          v-for="column in canvasColumns"
+          :key="`add-${column.id}`"
+          class="bs-add-slot nopan"
+          :class="column.id"
+          :style="{ left: `${column.x}px`, top: '42px', width: `${column.w}px` }"
+          @pointerdown.stop
+          @click.stop="createNodeInColumn(column)"
+        >
+          <Icon
+            name="plus"
+            :size="10"
+          />
+          {{ column.add }}
+        </button>
+      </div>
+
       <VueFlow
+        id="brainstorm-flow"
         class="bs-vue-flow-surface"
         :nodes="flowNodes"
         :edges="flowEdges"
@@ -290,6 +422,8 @@ function businessId(id: string): string {
         :is-valid-connection="isValidConnection"
         :connection-mode="ConnectionMode.Strict"
         :default-viewport="defaultViewport"
+        :translate-extent="verticalTranslateExtent"
+        :delete-key-code="deleteKeyCode"
         :min-zoom="1"
         :max-zoom="1"
         :pan-on-drag="true"
@@ -301,44 +435,13 @@ function businessId(id: string): string {
         no-pan-class-name="nopan"
         no-drag-class-name="nodrag"
         @connect="onConnect"
+        @nodes-change="onNodesChange"
+        @edges-change="onEdgesChange"
         @node-drag-stop="onNodeDragStop"
+        @pane-ready="lockCurrentViewportX"
+        @viewport-change="lockViewportX"
+        @viewport-change-end="lockViewportX"
       >
-        <template #zoom-pane>
-          <div
-            v-for="column in BS_COLUMNS"
-            :key="`band-${column.id}`"
-            class="bs-band"
-            :class="column.id"
-            :style="{ left: `${column.x - 10}px`, width: `${column.w + 20}px` }"
-          />
-
-          <div
-            v-for="column in BS_COLUMNS"
-            :key="`lane-${column.id}`"
-            class="bs-lane"
-            :class="column.id"
-            :style="{ left: `${column.x}px`, top: '58px', width: `${column.w - 18}px` }"
-          >
-            <i />{{ column.label }}
-          </div>
-
-          <button
-            v-for="column in BS_COLUMNS"
-            :key="`add-${column.id}`"
-            class="bs-add-slot nopan"
-            :class="column.id"
-            :style="{ left: `${column.x}px`, top: '88px', width: `${column.w}px` }"
-            @pointerdown.stop
-            @click.stop="createNodeInColumn(column)"
-          >
-            <Icon
-              name="plus"
-              :size="10"
-            />
-            {{ column.add }}
-          </button>
-        </template>
-
         <template #node-bs-module="{ data, connectable }">
           <BrainstormFlowNode
             :node="data.node"

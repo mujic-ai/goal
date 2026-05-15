@@ -6,6 +6,8 @@ import type {
   BrainstormNodeRow,
 } from '../../shared/types/brainstorm'
 import {
+  deleteBrainstormEdge,
+  deleteBrainstormNode,
   listBrainstormGraph,
   upsertBrainstormEdge,
   upsertBrainstormNode,
@@ -175,11 +177,37 @@ export const useBrainstormStore = defineStore('brainstorm', () => {
     edges.value = graph.edges
   }
 
+  async function deleteNode(nodeId: string): Promise<void> {
+    if (!projectId.value) {
+      return
+    }
+    const graph = await deleteBrainstormNode({
+      projectId: projectId.value,
+      nodeId,
+    })
+    nodes.value = graph.nodes
+    edges.value = graph.edges
+  }
+
+  async function deleteEdge(edgeId: string): Promise<void> {
+    if (!projectId.value) {
+      return
+    }
+    const graph = await deleteBrainstormEdge({
+      projectId: projectId.value,
+      edgeId,
+    })
+    nodes.value = graph.nodes
+    edges.value = graph.edges
+  }
+
   return {
     canAdvance,
     connect,
     counts,
     createNode,
+    deleteEdge,
+    deleteNode,
     edgeVms,
     edges,
     load,

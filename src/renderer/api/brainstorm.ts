@@ -1,4 +1,6 @@
 import type {
+  BrainstormDeleteEdgeInput,
+  BrainstormDeleteNodeInput,
   BrainstormGenerateOutputsInput,
   BrainstormListGraphInput,
   BrainstormUpsertEdgeInput,
@@ -15,6 +17,14 @@ export function upsertBrainstormNode(input: BrainstormUpsertNodeInput) {
 
 export function upsertBrainstormEdge(input: BrainstormUpsertEdgeInput) {
   return window.atlas.brainstorm.upsertEdge(input)
+}
+
+export function deleteBrainstormNode(input: BrainstormDeleteNodeInput) {
+  return window.atlas.brainstorm.deleteNode(input)
+}
+
+export function deleteBrainstormEdge(input: BrainstormDeleteEdgeInput) {
+  return window.atlas.brainstorm.deleteEdge(input)
 }
 
 export function generateBrainstormOutputs(input: BrainstormGenerateOutputsInput) {
