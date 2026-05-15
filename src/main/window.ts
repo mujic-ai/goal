@@ -1,5 +1,5 @@
 import { join } from 'node:path'
-import { BrowserWindow, shell } from 'electron'
+import { app, BrowserWindow, shell } from 'electron'
 
 const rendererUrl = process.env.ELECTRON_RENDERER_URL
 let mainWindow: BrowserWindow | null = null
@@ -16,7 +16,8 @@ export function createMainWindow(): BrowserWindow {
     minWidth: 1200,
     minHeight: 760,
     backgroundColor: '#171820',
-    show: false,
+    show: true,
+    center: true,
     title: 'Atlas Clarification Workbench',
     webPreferences: {
       preload: join(__dirname, '../preload/index.cjs'),
@@ -61,12 +62,26 @@ export function showMainWindow(win = mainWindow): void {
   if (!win || win.isDestroyed()) {
     return
   }
+
+  app.focus({ steal: true })
   if (win.isMinimized()) {
     win.restore()
   }
-  if (!win.isVisible()) {
+  if (!win.isVisible() || !win.isFocused()) {
     win.center()
   }
+  win.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true })
+  win.setAlwaysOnTop(true, 'floating')
   win.show()
+  win.moveTop()
   win.focus()
+
+  const releaseTimer = setTimeout(() => {
+    if (win.isDestroyed()) {
+      return
+    }
+    win.setAlwaysOnTop(false)
+    win.setVisibleOnAllWorkspaces(false)
+  }, 800)
+  releaseTimer.unref()
 }

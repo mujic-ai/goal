@@ -8,7 +8,17 @@ export interface MigrationResult {
 }
 
 export function defaultMigrationsDir(): string {
-  return process.env.ATLAS_MIGRATIONS_DIR ?? join(process.cwd(), 'src/main/db/migrations')
+  if (process.env.ATLAS_MIGRATIONS_DIR) {
+    return process.env.ATLAS_MIGRATIONS_DIR
+  }
+
+  const resourcesPath = (process as NodeJS.Process & { resourcesPath?: string }).resourcesPath
+  const candidates = [
+    join(process.cwd(), 'src/main/db/migrations'),
+    resourcesPath ? join(resourcesPath, 'migrations') : undefined,
+  ].filter((candidate): candidate is string => Boolean(candidate))
+
+  return candidates.find((candidate) => existsSync(candidate)) ?? candidates[0]
 }
 
 export function runMigrations(
@@ -57,4 +67,3 @@ export function runMigrations(
 
   return { applied, skipped }
 }
-

@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
@@ -89,5 +89,31 @@ describe('SQLite migrations', () => {
       await database.close()
     }
   })
-})
 
+  it('resolves packaged migrations from Electron resources when cwd is elsewhere', () => {
+    const originalCwd = process.cwd()
+    const processWithResources = process as NodeJS.Process & { resourcesPath?: string }
+    const originalResourcesPath = processWithResources.resourcesPath
+    const tempDir = mkdtempSync(join(tmpdir(), 'atlas-migrations-'))
+    tempDirs.push(tempDir)
+    const resourcesDir = join(tempDir, 'resources')
+    const migrationsDir = join(resourcesDir, 'migrations')
+    mkdirSync(migrationsDir, { recursive: true })
+
+    try {
+      process.chdir(tempDir)
+      Object.defineProperty(process, 'resourcesPath', {
+        configurable: true,
+        value: resourcesDir,
+      })
+
+      expect(defaultMigrationsDir()).toBe(migrationsDir)
+    } finally {
+      process.chdir(originalCwd)
+      Object.defineProperty(process, 'resourcesPath', {
+        configurable: true,
+        value: originalResourcesPath,
+      })
+    }
+  })
+})
