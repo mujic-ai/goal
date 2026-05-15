@@ -2,8 +2,14 @@ import { join } from 'node:path'
 import { BrowserWindow, shell } from 'electron'
 
 const rendererUrl = process.env.ELECTRON_RENDERER_URL
+let mainWindow: BrowserWindow | null = null
 
 export function createMainWindow(): BrowserWindow {
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    showMainWindow(mainWindow)
+    return mainWindow
+  }
+
   const win = new BrowserWindow({
     width: 1440,
     height: 920,
@@ -20,9 +26,18 @@ export function createMainWindow(): BrowserWindow {
     },
   })
 
-  win.once('ready-to-show', () => {
-    win.show()
+  mainWindow = win
+
+  win.once('ready-to-show', () => showMainWindow(win))
+  win.webContents.once('did-finish-load', () => showMainWindow(win))
+  win.on('closed', () => {
+    if (mainWindow === win) {
+      mainWindow = null
+    }
   })
+
+  const fallbackTimer = setTimeout(() => showMainWindow(win), 2000)
+  fallbackTimer.unref()
 
   win.webContents.setWindowOpenHandler(({ url }) => {
     shell.openExternal(url).catch(() => undefined)
@@ -40,4 +55,18 @@ export function createMainWindow(): BrowserWindow {
   }
 
   return win
+}
+
+export function showMainWindow(win = mainWindow): void {
+  if (!win || win.isDestroyed()) {
+    return
+  }
+  if (win.isMinimized()) {
+    win.restore()
+  }
+  if (!win.isVisible()) {
+    win.center()
+  }
+  win.show()
+  win.focus()
 }

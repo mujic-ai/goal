@@ -3,7 +3,7 @@ import { closeMainDatabase, getRepositories, initializeMainDatabase } from './db
 import { registerIpcHandlers } from './ipc'
 import { initializeLlmProviders } from './llm'
 import { ensureReservationV2Seed } from './seed/reservation-v2'
-import { createMainWindow } from './window'
+import { createMainWindow, showMainWindow } from './window'
 
 app.setName('Atlas Clarification Workbench')
 
@@ -17,7 +17,9 @@ app.whenReady().then(() => {
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) {
       createMainWindow()
+      return
     }
+    showMainWindow()
   })
 })
 
